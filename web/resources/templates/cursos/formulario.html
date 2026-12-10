@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cursos — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/cursos}">Cursos</a> / <span th:text="${curso.id} != null ? 'Editar curso' : 'Novo curso'"></span></p>
+                <h1 th:text="${curso.id} != null ? 'Editar curso' : 'Novo curso'"></h1>
+                <p class="subtitulo">Curso ao qual os horários se destinam.</p>
+            </div>
+        </div>
+
+        <form class="cartao formulario" th:action="@{/cursos}" th:object="${curso}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="campo">
+                    <label for="nome"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-graduation-cap"/></svg>Nome</label>
+                    <input type="text" id="nome" th:field="*{nome}" placeholder="ex: Engenharia Electrotécnica" />
+                    <span class="erro" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                </div>
+                <div class="campo">
+                    <label for="sigla"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-tag"/></svg>Sigla</label>
+                    <input type="text" id="sigla" th:field="*{sigla}" placeholder="ex: EE" />
+                    <span class="erro" th:if="${#fields.hasErrors('sigla')}" th:errors="*{sigla}"></span>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar</button>
+                <a class="botao-secundario" th:href="@{/cursos}">Cancelar</a>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nova reserva — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/reservas}">Reservas</a> / Nova reserva</p>
+                <h1>Nova reserva</h1>
+                <p class="subtitulo">Ocupa uma sala numa data e intervalo concretos.</p>
+            </div>
+        </div>
+
+        <div class="pagina-formulario">
+        <form class="cartao formulario" th:action="@{/reservas}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${erro}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <span th:text="${erro}"></span>
+                </div>
+                <div class="grupo-titulo primeiro">Onde e quando<small>A disponibilidade da sala é mostrada ao lado.</small></div>
+                <div class="campo">
+                    <label for="salaId"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Sala</label>
+                    <select id="salaId" name="salaId" required>
+                        <option value="">— seleccione —</option>
+                        <option th:each="s : ${salas}" th:value="${s.id}" th:text="${s.identificador}"
+                                th:selected="${salaId != null && salaId == s.id}"></option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="data"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Data</label>
+                    <input type="date" id="data" name="data" th:value="${data}" required />
+                    <span class="ajuda" id="dia-semana"></span>
+                </div>
+                <div class="grelha-2">
+                    <div class="campo">
+                        <label for="horaInicio"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Hora de início</label>
+                        <input type="time" id="horaInicio" name="horaInicio" th:value="${horaInicio}" required />
+                    </div>
+                    <div class="campo">
+                        <label for="horaFim"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Hora de fim</label>
+                        <input type="time" id="horaFim" name="horaFim" th:value="${horaFim}" required />
+                    </div>
+                </div>
+
+                <div class="grupo-titulo">O que vai acontecer<small>O texto da ocasião é mostrado no painel de salas.</small></div>
+                <div class="campo">
+                    <label for="titulo"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-bookmark"/></svg>Ocasião</label>
+                    <input type="text" id="titulo" name="titulo" maxlength="150" required
+                           th:value="${titulo}" placeholder="ex.: Defesa de projecto — Engenharia Electrotécnica" />
+                    <span class="ajuda" id="contador-titulo">0 de 150 caracteres</span>
+                </div>
+                <div class="campo">
+                    <span class="rotulo-seg" id="rot-controlo">Controlo da sala</span>
+                    <div class="segmentado" role="group" aria-labelledby="rot-controlo">
+                        <button type="button" id="seg-com">Com disciplina (cartão)</button>
+                        <button type="button" id="seg-sem">Sem disciplina (pelo relógio)</button>
+                    </div>
+                </div>
+                <div class="campo" id="campo-disciplina">
+                    <label for="disciplinaId"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-book-open"/></svg>Disciplina <span class="opcional">(opcional)</span></label>
+                    <select id="disciplinaId" name="disciplinaId">
+                        <option value="">— nenhuma (sem cartão) —</option>
+                        <option th:each="d : ${disciplinas}" th:value="${d.id}"
+                                th:text="${d.nome} + ' (' + ${d.codigo} + ')'"
+                                th:selected="${disciplinaId != null && disciplinaId == d.id}"></option>
+                    </select>
+                    <span class="ajuda">
+                        <strong>Com disciplina:</strong> o regente e os assistentes iniciam e terminam a sala com o cartão
+                        (como numa aula normal; se ninguém passar o cartão a tempo, a reserva é libertada).<br>
+                        <strong>Sem disciplina:</strong> não há cartão. A sala fica ocupada exactamente pela hora indicada.
+                    </span>
+                </div>
+
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao" id="btn-guardar" th:hidden="${plano != null}">Guardar reserva</button>
+                <a class="botao-secundario" th:href="@{/reservas}">Cancelar</a>
+            </div>
+        <dialog class="dialogo dialogo-desloc" id="dialogo-desloc" th:if="${plano != null}" aria-labelledby="desloc-titulo">
+            <h2 id="desloc-titulo">Esta sala já tem aulas nesse intervalo</h2>
+            <p class="dialogo-resumo">
+                <span th:if="${aviso != null}" th:text="${aviso}"></span>
+                <span th:if="${aviso == null}">A reserva que escolheu coincide com aulas do horário.</span>
+                Pode deslocar essas aulas para outras salas, só nessa data, e guardar a reserva, ou voltar e escolher outro intervalo.
+            </p>
+                <div class="plano-desloc">
+                <p class="ajuda">Só aparecem as salas livres no horário de cada aula. A sugerida é a de capacidade mais próxima da sala original.</p>
+                <div class="afectada" th:each="a : ${plano}">
+                    <div class="afectada-cab">
+                        <strong th:text="${a.horario.disciplina.nome}"></strong>
+                        <span class="etiqueta" th:text="${a.horario.siglasCursos} + ' ' + ${a.horario.nivel} + 'º'"></span>
+                        <span class="afectada-hora numerico"
+                              th:text="${#temporals.format(a.horario.horaInicio, 'HH:mm')} + ' – ' + ${#temporals.format(a.horario.horaFim, 'HH:mm')}"></span>
+                    </div>
+                    <div class="campo">
+                        <label th:for="'destino_' + ${a.horario.id}"
+                               th:text="'Sai da sala ' + ${a.horario.sala.identificador} + ' para:'"></label>
+                        <select th:id="'destino_' + ${a.horario.id}" th:name="'destino_' + ${a.horario.id}" required
+                                th:attr="data-cap-origem=${a.horario.sala.capacidade != null ? a.horario.sala.capacidade : ''}">
+                            <option th:each="s : ${a.livres}" th:value="${s.id}"
+                                    th:attr="data-cap=${s.capacidade != null ? s.capacidade : ''}"
+                                    th:text="${s.identificador + (s.capacidade != null ? ' · ' + s.capacidade + ' lugares' : '') + (s.id == a.sugerida.id ? ' (sugerida)' : '')}"
+                                    th:selected="${escolhidos != null && escolhidos.get(a.horario.id) != null ? escolhidos.get(a.horario.id) == s.id : s.id == a.sugerida.id}"></option>
+                        </select>
+                        <span class="aviso-cap" hidden></span>
+                    </div>
+                </div>
+                <div class="alerta aviso" id="aviso-capacidade" th:if="${avisosCapacidade != null}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div>
+                        <strong>Sala com menos lugares do que a atual</strong>
+                        <ul class="lista-avisos">
+                            <li th:each="av : ${avisosCapacidade}" th:text="${av.texto}"></li>
+                        </ul>
+                        Se a turma couber, pode deslocar mesmo assim. Se não, escolha outra sala de destino ou volte e escolha outro intervalo.
+                    </div>
+                </div>
+            </div>
+            <div class="dialogo-acoes">
+                <input type="hidden" name="confirmar" value="1" id="desloc-confirmar">
+                <button type="button" class="botao-secundario" id="btn-voltar-intervalo">Voltar e escolher outro intervalo</button>
+                <th:block th:if="${avisosCapacidade != null}">
+                    <button type="button" class="botao-secundario" id="btn-voltar-sala">Escolher outra sala de destino</button>
+                    <button type="submit" name="aceitarCapacidade" value="1" class="botao" id="btn-mesmo-assim">Deslocar mesmo assim</button>
+                </th:block>
+                <button type="submit" class="botao" id="btn-normal" th:hidden="${avisosCapacidade != null}"
+                        th:text="${#lists.size(plano) == 1} ? 'Deslocar 1 aula e guardar reserva' : 'Deslocar ' + ${#lists.size(plano)} + ' aulas e guardar reserva'"></button>
+            </div>
+        </dialog>
+        </form>
+        <aside class="painel-lateral cartao">
+            <div class="cartao-cabecalho"><h2 id="lat-titulo">Disponibilidade</h2></div>
+                <div id="ocupacao-dia" class="ocupacao-dia" hidden
+                     th:attr="data-url=@{/reservas/ocupacao}">
+                    <p class="ocupacao-titulo">Já ocupado nessa sala, nesse dia</p>
+                    <div class="linha-tempo" id="linha-tempo" role="img" aria-label="Linha do tempo do dia">
+                        <div class="lt-trilho" id="lt-trilho"></div>
+                        <div class="lt-escala" id="lt-escala"></div>
+                        <div class="lt-legenda"><span><i class="lt-cor ocupado"></i>Ocupado</span><span><i class="lt-cor pedido"></i>A sua reserva</span><span class="lt-aviso" id="lt-aviso" hidden>Sobrepõe-se ao que já está marcado</span></div>
+                    </div>
+                    <ul id="ocupacao-lista"></ul>
+                    <p class="ocupacao-vazio" id="ocupacao-vazio" hidden>Nada marcado: a sala está livre o dia todo.</p>
+                </div>
+
+            <p class="painel-vazio" id="lat-vazio">Escolha a sala e a data para ver o que já está marcado.</p>
+            <dl class="resumo">
+                <div><dt>Intervalo</dt><dd id="res-intervalo">—</dd></div>
+                <div><dt>Quem controla</dt><dd id="res-controlo">Ninguém — segue o relógio</dd></div>
+                <div><dt>Cancelamento</dt><dd>Manual, pela secretaria</dd></div>
+            </dl>
+        </aside>
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    var sala = document.getElementById("salaId");
+    var data = document.getElementById("data");
+    var caixa = document.getElementById("ocupacao-dia");
+    var lista = document.getElementById("ocupacao-lista");
+    var vazio = document.getElementById("ocupacao-vazio");
+    var dia = document.getElementById("dia-semana");
+    var url = caixa.getAttribute("data-url");
+
+    function texto(s) { var n = document.createElement("span"); n.textContent = s; return n; }
+
+    function actualizarDia() {
+        if (!data.value) { dia.textContent = ""; return; }
+        var d = new Date(data.value + "T12:00:00");
+        var nome = d.toLocaleDateString("pt-PT", { weekday: "long" });
+        dia.textContent = nome.charAt(0).toUpperCase() + nome.slice(1);
+    }
+
+    // Linha do tempo: 07:00-21:00, alargada se houver algo fora desse intervalo
+    var trilho = document.getElementById("lt-trilho"), escala = document.getElementById("lt-escala"),
+        avisoLt = document.getElementById("lt-aviso");
+    var ocupados = [];
+    function min(h) { var p = (h || "").split(":"); return p.length < 2 ? NaN : (+p[0]) * 60 + (+p[1]); }
+    function desenharLinha() {
+        var a = 7 * 60, b = 21 * 60;
+        ocupados.forEach(function (o) { a = Math.min(a, Math.floor(o.i / 60) * 60); b = Math.max(b, Math.ceil(o.f / 60) * 60); });
+        var ini = min(document.getElementById("horaInicio").value), fim = min(document.getElementById("horaFim").value);
+        var valido = !isNaN(ini) && !isNaN(fim) && fim > ini;
+        if (valido) { a = Math.min(a, Math.floor(ini / 60) * 60); b = Math.max(b, Math.ceil(fim / 60) * 60); }
+        var total = b - a;
+        function pos(el, i, f) { el.style.left = ((i - a) / total * 100) + "%"; el.style.width = (Math.max(f - i, 5) / total * 100) + "%"; }
+        trilho.textContent = "";
+        ocupados.forEach(function (o) {
+            var s = document.createElement("span"); s.className = "lt-seg"; pos(s, o.i, o.f); trilho.appendChild(s);
+        });
+        var choca = false;
+        if (valido) {
+            choca = ocupados.some(function (o) { return ini < o.f && o.i < fim; });
+            var p = document.createElement("span"); p.className = "lt-pre" + (choca ? " conflito" : ""); pos(p, ini, fim); trilho.appendChild(p);
+        }
+        avisoLt.hidden = !choca;
+        escala.textContent = "";
+        var passo = total > 12 * 60 ? 2 : 1;
+        for (var m = a; m <= b; m += passo * 60) {
+            var t = document.createElement("span"); t.style.left = ((m - a) / total * 100) + "%";
+            t.textContent = String(m / 60).padStart(2, "0"); escala.appendChild(t);
+        }
+    }
+    document.getElementById("horaInicio").addEventListener("input", desenharLinha);
+    document.getElementById("horaFim").addEventListener("input", desenharLinha);
+
+    function carregar() {
+        actualizarDia();
+        if (!sala.value || !data.value) { caixa.hidden = true; return; }
+        fetch(url + "?salaId=" + encodeURIComponent(sala.value) + "&data=" + encodeURIComponent(data.value),
+              { headers: { "Accept": "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (itens) {
+                lista.innerHTML = "";
+                itens.forEach(function (o) {
+                    var li = document.createElement("li");
+                    var hora = texto(o.inicio + " – " + o.fim); hora.className = "ocupacao-hora";
+                    li.appendChild(hora);
+                    li.appendChild(texto(o.descricao));
+                    lista.appendChild(li);
+                });
+                vazio.hidden = itens.length > 0;
+                ocupados = itens.map(function (o) { return { i: min(o.inicio), f: min(o.fim) }; })
+                                .filter(function (o) { return !isNaN(o.i) && !isNaN(o.f); });
+                caixa.hidden = false;
+                desenharLinha();
+            })
+            .catch(function () { caixa.hidden = true; });
+    }
+
+    sala.addEventListener("change", carregar);
+    data.addEventListener("change", carregar);
+    carregar();
+})();
+
+// Aviso imediato quando a sala escolhida tem menos lugares do que a sala atual da aula
+(function () {
+    function actualizar(select) {
+        var hint = select.parentNode.querySelector(".aviso-cap");
+        if (!hint) { return; }
+        var origem = parseInt(select.getAttribute("data-cap-origem"), 10);
+        var opcao = select.options[select.selectedIndex];
+        var cap = opcao ? parseInt(opcao.getAttribute("data-cap"), 10) : NaN;
+        if (!isNaN(origem) && !isNaN(cap) && cap < origem) {
+            hint.textContent = "Atenção: esta sala tem " + cap + " lugares e a sala atual tem " + origem + ".";
+            hint.hidden = false;
+        } else {
+            hint.hidden = true;
+        }
+    }
+    document.querySelectorAll(".plano-desloc select").forEach(function (s) {
+        s.addEventListener("change", function () { actualizar(s); });
+        actualizar(s);
+    });
+
+    // Janela de sobreposição: abre sozinha quando há aulas a deslocar
+    var dialogo = document.getElementById("dialogo-desloc");
+    if (dialogo) {
+        var guardar = document.getElementById("btn-guardar");
+        function voltarAoIntervalo() {
+            // sem a confirmação nem os destinos, o próximo envio volta a verificar a sobreposição
+            dialogo.querySelectorAll("select, input[type=hidden]").forEach(function (c) { c.disabled = true; });
+            if (dialogo.open) { dialogo.close(); }
+            guardar.hidden = false;
+            var h = document.getElementById("horaInicio");
+            if (h) { h.focus(); }
+        }
+        if (typeof dialogo.showModal === "function") {
+            dialogo.showModal();
+        } else {
+            dialogo.setAttribute("open", "");
+        }
+        dialogo.addEventListener("cancel", function (e) { e.preventDefault(); voltarAoIntervalo(); });  // tecla Esc
+        document.getElementById("btn-voltar-intervalo").addEventListener("click", voltarAoIntervalo);
+
+        var voltarSala = document.getElementById("btn-voltar-sala");
+        if (voltarSala) {
+            voltarSala.addEventListener("click", function () {
+                document.getElementById("aviso-capacidade").hidden = true;
+                document.getElementById("btn-mesmo-assim").hidden = true;
+                voltarSala.hidden = true;
+                document.getElementById("btn-normal").hidden = false;
+                var primeiro = dialogo.querySelector("select");
+                if (primeiro) { primeiro.focus(); }
+            });
+        }
+    }
+})();
+
+(function () {
+    var t = document.getElementById("titulo"), c = document.getElementById("contador-titulo");
+    function n() { c.textContent = t.value.length + " de 150 caracteres"; }
+    t.addEventListener("input", n); n();
+
+    var com = document.getElementById("seg-com"), sem = document.getElementById("seg-sem");
+    var campo = document.getElementById("campo-disciplina"), sel = document.getElementById("disciplinaId");
+    var ctl = document.getElementById("res-controlo");
+    function modo(comDisc) {
+        com.setAttribute("aria-pressed", comDisc ? "true" : "false");
+        sem.setAttribute("aria-pressed", comDisc ? "false" : "true");
+        campo.hidden = !comDisc;
+        if (!comDisc) { sel.value = ""; }
+        ctl.textContent = comDisc ? "Regente e assistentes, com o cartão" : "Ninguém — segue o relógio";
+    }
+    com.addEventListener("click", function () { modo(true); });
+    sem.addEventListener("click", function () { modo(false); });
+    modo(sel.value !== "");
+
+    var ini = document.getElementById("horaInicio"), fim = document.getElementById("horaFim");
+    var res = document.getElementById("res-intervalo");
+    function intervalo() {
+        if (!ini.value || !fim.value) { res.textContent = "—"; return; }
+        var a = ini.value.split(":"), b = fim.value.split(":");
+        var m = (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]);
+        var dur = m > 0 ? " (" + Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") + ")" : "";
+        res.textContent = ini.value + " – " + fim.value + dur;
+    }
+    ini.addEventListener("input", intervalo); fim.addEventListener("input", intervalo); intervalo();
+
+    var lv = document.getElementById("lat-vazio"), cx = document.getElementById("ocupacao-dia");
+    new MutationObserver(function () { lv.hidden = !cx.hidden; }).observe(cx, { attributes: true, attributeFilter: ["hidden"] });
+})();
+</script>
+</body>
+</html>

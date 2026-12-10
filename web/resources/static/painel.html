@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Ocupação das Salas</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+    html { font-size: clamp(15px, 0.95vw, 26px); }
+    body { min-height: 100vh; }
+    svg.i { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ---- Topo ---- */
+    .topo { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; padding: 1rem 2.5rem; background: var(--superficie); border-bottom: 1px solid var(--borda); }
+    .marca { display: flex; align-items: center; gap: .9rem; }
+    .marca img { width: 3rem; height: 3rem; object-fit: contain; }
+    .marca strong { display: block; font-size: 1.3rem; font-weight: 650; line-height: 1.2; }
+    .marca span { display: block; font-size: .85rem; color: var(--texto-2); }
+    .topo-direita { display: flex; align-items: center; gap: 2.5rem; flex-wrap: wrap; }
+    .resumo { display: flex; gap: .6rem; }
+    .resumo-item { display: flex; align-items: center; gap: .5rem; padding: .35rem .8rem; border-radius: 999px; font-weight: 650; font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .resumo-item b { font-size: 1.35rem; }
+    .resumo-item.livre { background: var(--livre-fundo); color: var(--livre); }
+    .resumo-item.agendada { background: var(--agendada-fundo); color: var(--agendada); }
+    .resumo-item.em-curso { background: var(--curso-fundo); color: var(--curso); }
+    .relogio { text-align: right; line-height: 1.15; }
+    .relogio strong { display: block; font-size: 2.4rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .relogio span { font-size: .85rem; color: var(--texto-2); }
+
+    .aviso-ligacao { display: none; padding: .6rem 2.5rem; background: var(--agendada-fundo); color: var(--agendada); font-weight: 600; border-bottom: 1px solid #EBD39A; }
+
+    /* ---- Grelha ---- */
+    main { padding: 1.75rem 2.5rem 3rem; }
+    .grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(23rem, 1fr)); gap: 1.4rem; max-width: 120rem; margin: 0 auto; }
+
+
+    /* ---- Fundo do painel: verde-acinzentado (família UEM) para destacar os cartões brancos ---- */
+    :root { --fundo-painel: #C5D5CA; --sombra-cartao: 0 1px 2px rgba(15,42,26,.18), 0 6px 16px rgba(15,42,26,.14); }
+    :root[data-tema="escuro"] { --fundo-painel: #0A120E; --sombra-cartao: 0 1px 2px rgba(0,0,0,.6), 0 6px 16px rgba(0,0,0,.45); }
+    body { background: var(--fundo-painel); }
+    .topo { border-bottom: 4px solid var(--verde); box-shadow: 0 2px 8px rgba(15,42,26,.18); }
+    .sala { border-color: rgba(15,42,26,.22); box-shadow: var(--sombra-cartao); }
+
+    /* ---- Cartão: 3 zonas sempre na mesma ordem (cabeçalho · agora · a seguir) ---- */
+    .sala { --cor: var(--borda-forte); --fundo-cor: var(--neutro-fundo); display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; box-shadow: var(--sombra); overflow: hidden; }
+    .sala.livre { --cor: var(--livre); --fundo-cor: var(--livre-fundo); }
+    .sala.agendada { --cor: var(--agendada); --fundo-cor: var(--agendada-fundo); }
+    .sala.em-curso { --cor: var(--curso); --fundo-cor: var(--curso-fundo); }
+
+    .sala-cab { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .85rem 1.25rem; background: var(--fundo-cor); border-bottom: 3px solid var(--cor); }
+    .sala-cab h2 { margin: 0; font-size: 2rem; font-weight: 750; letter-spacing: -.02em; line-height: 1; }
+    .estado { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .75rem; border-radius: 999px; background: var(--cor); color: #fff; font-weight: 650; font-size: .95rem; white-space: nowrap; }
+
+    .agora { padding: 1.1rem 1.25rem 1rem; flex: 1; display: flex; flex-direction: column; }
+    .rotulo { margin: 0 0 .35rem; font-size: .78rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+
+    .disciplina { margin: 0; font-size: 1.55rem; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+    .docente { margin: .3rem 0 0; font-size: 1.05rem; color: var(--texto); }
+    .turma { margin: .15rem 0 0; font-size: .95rem; color: var(--texto-2); }
+    .tag-tipo { align-self: flex-start; margin-bottom: .45rem; padding: .1rem .55rem; border-radius: 4px; background: var(--neutro-fundo); color: var(--texto-2); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+    .tempo { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-top: auto; padding-top: 1rem; font-variant-numeric: tabular-nums; }
+    .tempo .intervalo { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
+    .tempo .restante { font-size: .95rem; color: var(--texto-2); font-weight: 600; }
+    .tempo .restante.fim { color: var(--agendada); }
+    .progresso { height: .5rem; margin-top: .5rem; border-radius: 999px; background: var(--neutro-fundo); overflow: hidden; }
+    .progresso span { display: block; height: 100%; background: var(--cor); border-radius: 999px; transition: width .6s ease; }
+
+    .livre-grande { display: flex; align-items: center; gap: .7rem; margin: .2rem 0 0; font-size: 1.9rem; font-weight: 700; color: var(--livre); letter-spacing: -.01em; }
+    .livre-grande svg { width: 1.3em; height: 1.3em; }
+    .livre-ate { margin: .5rem 0 0; font-size: 1.2rem; color: var(--texto); font-variant-numeric: tabular-nums; }
+    .livre-ate b { font-weight: 700; }
+
+    .desloc { display: flex; gap: .7rem; align-items: flex-start; margin: 0 0 .9rem; padding: .7rem .9rem; border-radius: 10px; background: #FFF4DC; border: 2px solid #E0A526; color: #5B3F00; }
+    .desloc svg { width: 1.5em; height: 1.5em; margin-top: .1rem; }
+    .desloc .rotulo { color: #7A5600; margin: 0 0 .1rem; }
+    .desloc .destino { margin: 0; font-size: 1.2rem; font-weight: 750; line-height: 1.25; }
+    .desloc .detalhe { margin: .15rem 0 0; font-size: .9rem; }
+    .faixa-desloc { margin: 0 0 .7rem; padding: .35rem .7rem; border-radius: 8px; background: #E8EEF9; border: 1px solid #C2D0EC; color: #1E3A74; font-size: .9rem; font-weight: 650; }
+
+    .seguir { display: grid; grid-template-columns: auto 1fr; gap: .15rem 1rem; align-items: center; padding: .85rem 1.25rem; background: var(--superficie-2); border-top: 1px solid var(--borda); }
+    .seguir .rotulo { grid-column: 1 / -1; margin: 0; }
+    .seguir .hora { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .seguir .quem { font-size: .98rem; line-height: 1.3; color: var(--texto-2); }
+    .seguir .quem b { color: var(--texto); font-weight: 650; }
+    .seguir.em-breve { background: var(--agendada-fundo); border-top-color: #EBD39A; }
+    .seguir.em-breve .rotulo { color: var(--agendada); }
+    .seguir.nada .quem { grid-column: 1 / -1; }
+
+    .rodape { display: flex; align-items: center; gap: .5rem; padding: .5rem 1.25rem; border-top: 1px solid var(--borda); font-size: .82rem; color: var(--texto-3); }
+    .rodape .ponto { width: .55rem; height: .55rem; border-radius: 50%; background: var(--livre); }
+    .rodape.offline { color: var(--agendada); background: var(--agendada-fundo); font-weight: 650; }
+    .rodape.offline svg { width: 1em; height: 1em; }
+
+    .ferramentas { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+    .ferramentas label { display: flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--texto-2); font-weight: 600; }
+    .ferramentas select { width: auto; min-width: 11rem; font-size: 1rem; padding: .4rem .7rem; }
+    .ferramentas a.ligacao { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .9rem; border-radius: 8px; background: var(--verde); color: #fff; font-weight: 650; font-size: .95rem; text-decoration: none; }
+    .ferramentas a.ligacao:hover { filter: brightness(1.08); }
+    .sala-cab .titulo-sala { display: flex; align-items: baseline; gap: .6rem; min-width: 0; }
+    .dep { padding: .1rem .5rem; border-radius: 4px; background: var(--superficie); border: 1px solid var(--borda-forte); color: var(--texto-2); font-size: .8rem; font-weight: 700; letter-spacing: .04em; }
+    .vazio-painel { text-align: center; color: var(--texto-3); margin-top: 5rem; font-size: 1.1rem; }
+    @media (max-width: 700px) { .topo, main, .aviso-ligacao { padding-left: 1rem; padding-right: 1rem; } .resumo { display: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-curso" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5-2.7"/><path d="M19 12.9a10 10 0 0 0-2-1.5"/><path d="M2 8.8a15 15 0 0 1 4.2-2.7"/><path d="M22 8.8A15 15 0 0 0 10.4 4.1"/><path d="m2 2 20 20"/></symbol>
+</svg>
+
+<header class="topo">
+    <div class="marca">
+        <img src="/images/logo-uem.png" alt="Universidade Eduardo Mondlane">
+        <div><strong>Ocupação das salas de aula</strong><span>Universidade Eduardo Mondlane</span></div>
+    </div>
+    <div class="topo-direita">
+        <div class="ferramentas">
+            <label>Departamento
+                <select id="filtro-dep" aria-label="Filtrar por departamento"><option value="">Todos</option></select>
+            </label>
+            <a class="ligacao" href="/salas-reservadas.html">Salas reservadas</a>
+        </div>
+        <div class="resumo" id="resumo" aria-label="Resumo"></div>
+        <div class="relogio"><strong id="hora">--:--</strong><span id="data"></span></div>
+    </div>
+</header>
+<div class="aviso-ligacao" id="aviso-ligacao" role="alert">Sem ligação ao servidor — a mostrar os últimos dados recebidos.</div>
+<main>
+    <div class="grelha" id="grelha"></div>
+    <div class="vazio-painel" id="vazio" style="display:none;">Nenhuma sala para mostrar.</div>
+</main>
+
+<script>
+const DEMO = new URLSearchParams(location.search).has("demo");
+const DADOS_DEMO = [
+ {identificador:"S1",departamentoSigla:"DELL",estado:"EM_CURSO",tipo:"AULA",disciplinaNome:"Cálculo Diferencial e Integral I",docenteNome:"Dr. Alberto Machava",cursoSigla:"LEEL",nivel:1,horaInicio:"08:00:00",horaFim:"09:30:00",minutosRestantes:42,dispositivoOnline:true,proxima:{hoje:true,disciplina:"Física II",docente:"Dra. Sónia Cossa",curso:"LEEL",nivel:2,horaInicio:"10:00",horaFim:"11:30",tipo:"AULA"}},
+ {identificador:"S2",departamentoSigla:"DELL",estado:"LIVRE",dispositivoOnline:true,proxima:{hoje:true,disciplina:"Álgebra Linear",docente:"Dr. Paulo Nhaca",curso:"LEI",nivel:1,horaInicio:"11:00",horaFim:"12:30",tipo:"AULA"}},
+ {identificador:"S3",departamentoSigla:"DEMA",estado:"EM_CURSO",tipo:"AULA",disciplinaNome:"Circuitos Eléctricos II",docenteNome:"Eng. Helena Tembe",cursoSigla:"LEEL",nivel:3,horaInicio:"08:30:00",horaFim:"10:00:00",minutosRestantes:9,dispositivoOnline:true,proxima:{hoje:true,disciplina:"Máquinas Eléctricas",docente:"Eng. Rui Sitoe",curso:"LEEL",nivel:4,horaInicio:"10:15",horaFim:"11:45",tipo:"AULA"}},
+ {identificador:"S4",departamentoSigla:"DCG",estado:"AGENDADA",tipo:"AULA",disciplinaNome:"Programação Orientada a Objectos",docenteNome:"Dr. Carlos Mondlane",cursoSigla:"LEI",nivel:2,horaInicio:"09:00:00",horaFim:"10:30:00",minutosRestantes:90,dispositivoOnline:true,proxima:null},
+ {identificador:"109",estado:"EM_CURSO",tipo:"AULA",deslocadaDe:"S2",disciplinaNome:"Termodinâmica",docenteNome:"Dr. Samuel Bila",cursoSigla:"LEM",nivel:2,horaInicio:"08:00:00",horaFim:"09:30:00",minutosRestantes:55,dispositivoOnline:false,proxima:null},
+ {identificador:"Auditório",estado:"LIVRE",dispositivoOnline:true,avisos:[{disciplina:"Estatística",salaDestino:"S1",curso:"LEI",nivel:2,horaInicio:"11:00",horaFim:"12:30",motivo:"Sala em manutenção"}],proxima:null},
+ {identificador:"Lab 1",estado:"EM_CURSO",tipo:"RESERVA",disciplinaNome:"Defesa de Monografias",docenteNome:"Comissão científica",horaInicio:"08:00:00",horaFim:"12:00:00",minutosRestantes:150,dispositivoOnline:true,proxima:null}
+];
+
+const ESTADO_LABEL = { LIVRE: "Livre", AGENDADA: "Aula agendada", EM_CURSO: "Aula em curso", SEM_ESTADO: "Sem estado" };
+const ESTADO_CLASSE = { LIVRE: "livre", AGENDADA: "agendada", EM_CURSO: "em-curso", SEM_ESTADO: "sem-estado" };
+const ESTADO_ICONE = { LIVRE: "i-ok", AGENDADA: "i-relogio", EM_CURSO: "i-curso", SEM_ESTADO: "i-relogio" };
+const DIA_LABEL = { SEGUNDA: "Segunda-feira", TERCA: "Terça-feira", QUARTA: "Quarta-feira", QUINTA: "Quinta-feira", SEXTA: "Sexta-feira", SABADO: "Sábado", DOMINGO: "Domingo" };
+const MINUTOS_AVISO_FIM = 15;
+
+function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function hhmm(h) { return h ? h.substring(0, 5) : ""; }
+function ico(id) { return `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`; }
+function rotuloEstado(s) {
+    if (s.tipo === "RESERVA") return s.estado === "EM_CURSO" ? "Evento em curso" : (s.estado === "AGENDADA" ? "Reserva agendada" : (ESTADO_LABEL[s.estado] || s.estado));
+    return ESTADO_LABEL[s.estado] || s.estado;
+}
+
+function zonaAgora(s) {
+    const emAula = s.estado === "AGENDADA" || s.estado === "EM_CURSO";
+    let h = "";
+    (s.avisos || []).forEach(a => {
+        h += `<div class="desloc">${ico("i-seta")}<div><p class="rotulo">Aula deslocada para outra sala</p>
+            <p class="destino">${esc(a.disciplina)} → sala ${esc(a.salaDestino)}</p>
+            <p class="detalhe">${esc(a.curso)} · ${esc(a.nivel)}º ano · ${esc(a.horaInicio)} – ${esc(a.horaFim)}${a.motivo ? " · " + esc(a.motivo) : ""}</p></div></div>`;
+    });
+    if (emAula) {
+        const total = minutos(s.horaFim) - minutos(s.horaInicio), r = s.minutosRestantes;
+        const pct = (total > 0 && r != null) ? Math.max(0, Math.min(100, Math.round(100 - (r / total) * 100))) : 0;
+        const fim = r != null && r <= MINUTOS_AVISO_FIM;
+        if (s.deslocadaDe) h += `<div class="faixa-desloc">Aula deslocada da sala ${esc(s.deslocadaDe)}</div>`;
+        h += `<p class="rotulo">${s.tipo === "RESERVA" ? "Agora · reserva" : "Agora"}</p>
+            ${s.tipo === "RESERVA" ? `<span class="tag-tipo">Reserva</span>` : ""}
+            <p class="disciplina">${esc(s.disciplinaNome ?? "—")}</p>
+            ${s.docenteNome ? `<p class="docente">${esc(s.docenteNome)}</p>` : ""}
+            ${s.tipo === "RESERVA" ? "" : `<p class="turma">${esc(s.cursoSigla ?? "")} · ${esc(s.nivel ?? "")}º ano</p>`}
+            <div class="tempo"><span class="intervalo">${hhmm(s.horaInicio)} – ${hhmm(s.horaFim)}</span>
+              ${r != null ? `<span class="restante ${fim ? "fim" : ""}">${fim ? "Termina em " + r + " min" : "Faltam " + r + " min"}</span>` : ""}</div>
+            <div class="progresso"><span style="width:${pct}%"></span></div>`;
+    } else if (s.estado === "LIVRE") {
+        const p = s.proxima && s.proxima.hoje ? s.proxima : null;
+        h += `<p class="rotulo">Agora</p><p class="livre-grande">${ico("i-ok")}Sala livre</p>
+              <p class="livre-ate">${p ? `Livre até às <b>${esc(p.horaInicio)}</b>` : "Livre durante o resto do dia"}</p>`;
+    }
+    return `<div class="agora">${h}</div>`;
+}
+
+function zonaSeguir(s) {
+    const emAula = s.estado === "AGENDADA" || s.estado === "EM_CURSO";
+    const p = s.proxima;
+    if (!p) return `<div class="seguir nada"><p class="rotulo">A seguir</p><span class="quem">Sem mais aulas ou reservas previstas</span></div>`;
+    const fim = emAula && s.minutosRestantes != null && s.minutosRestantes <= MINUTOS_AVISO_FIM;
+    const breve = p.hoje && (s.estado === "LIVRE" || fim);
+    const reserva = p.tipo === "RESERVA";
+    const quando = p.hoje ? "" : (DIA_LABEL[p.diaSemana] || p.diaSemana) + ", ";
+    const turma = reserva ? "" : ` · ${esc(p.curso)} ${esc(p.nivel)}º ano`;
+    const desloc = p.deslocadaDe ? ` · deslocada da sala ${esc(p.deslocadaDe)}` : "";
+    return `<div class="seguir ${breve ? "em-breve" : ""}">
+        <p class="rotulo">${reserva ? "A seguir · reserva" : "A seguir"}${p.hoje ? "" : ""}</p>
+        <span class="hora">${quando}${esc(p.horaInicio)}</span>
+        <span class="quem"><b>${esc(p.disciplina)}</b>${p.docente ? " · " + esc(p.docente) : ""}${turma}${desloc}</span></div>`;
+}
+
+function cartao(s) {
+    const classe = ESTADO_CLASSE[s.estado] || "sem-estado";
+    return `<article class="sala ${classe}" aria-label="Sala ${esc(s.identificador)}: ${esc(rotuloEstado(s))}">
+        <div class="sala-cab"><div class="titulo-sala"><h2>${esc(s.identificador)}</h2>${s.departamentoSigla ? `<span class="dep" title="${esc(s.departamentoNome ?? "")}">${esc(s.departamentoSigla)}</span>` : ""}</div><span class="estado">${ico(ESTADO_ICONE[s.estado] || "i-relogio")}${esc(rotuloEstado(s))}</span></div>
+        ${zonaAgora(s)}${zonaSeguir(s)}
+        ${s.dispositivoOnline ? `<div class="rodape"><span class="ponto"></span>Dispositivo online</div>`
+                              : `<div class="rodape offline">${ico("i-offline")}Dispositivo offline · estado pode estar desactualizado</div>`}
+    </article>`;
+}
+function minutos(h) { const [a, b] = h.split(":"); return (+a) * 60 + (+b); }
+
+function resumo(salas) {
+    const n = e => salas.filter(s => s.estado === e).length;
+    return `<span class="resumo-item livre"><b>${n("LIVRE")}</b>${n("LIVRE") === 1 ? "livre" : "livres"}</span>
+            <span class="resumo-item em-curso"><b>${n("EM_CURSO")}</b>em curso</span>
+            <span class="resumo-item agendada"><b>${n("AGENDADA")}</b>${n("AGENDADA") === 1 ? "agendada" : "agendadas"}</span>`;
+}
+
+// ---- Filtro por departamento (lembrado no navegador; ?dep=DELL tem prioridade, para ecrãs dedicados) ----
+const SEM_DEP = "__sem__";
+function lerFiltro() {
+    const url = new URLSearchParams(location.search).get("dep");
+    if (url !== null) return url;
+    try { return localStorage.getItem("sigsa.painel.dep") || ""; } catch (e) { return ""; }
+}
+let filtroDep = lerFiltro();
+function guardarFiltro(v) {
+    filtroDep = v;
+    try { localStorage.setItem("sigsa.painel.dep", v); } catch (e) { /* sem armazenamento: o filtro vale so nesta sessao */ }
+    ultimo = null; atualizar();
+}
+let opcoesDep = "";
+function actualizarOpcoes(salas) {
+    const siglas = [...new Set(salas.map(s => s.departamentoSigla).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
+    const haSem = salas.some(s => !s.departamentoSigla);
+    const chave = siglas.join("|") + (haSem ? "|" + SEM_DEP : "");
+    const sel = document.getElementById("filtro-dep");
+    if (chave !== opcoesDep) {
+        opcoesDep = chave;
+        sel.innerHTML = `<option value="">Todos</option>` + siglas.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join("")
+            + (haSem && siglas.length ? `<option value="${SEM_DEP}">Sem departamento</option>` : "");
+    }
+    if (![...sel.options].some(o => o.value === filtroDep)) filtroDep = "";   // departamento que ja nao existe
+    sel.value = filtroDep;
+}
+document.getElementById("filtro-dep").addEventListener("change", e => guardarFiltro(e.target.value));
+
+let ultimo = null;
+async function atualizar() {
+    const aviso = document.getElementById("aviso-ligacao");
+    try {
+        let salas;
+        if (DEMO) { salas = JSON.parse(JSON.stringify(DADOS_DEMO)); }
+        else { const r = await fetch("/api/painel/estados"); if (!r.ok) throw new Error(); salas = await r.json(); }
+        aviso.style.display = "none";
+        const grelha = document.getElementById("grelha"), vazio = document.getElementById("vazio");
+        actualizarOpcoes(salas);
+        if (filtroDep) salas = salas.filter(s => filtroDep === SEM_DEP ? !s.departamentoSigla : s.departamentoSigla === filtroDep);
+        if (salas.length === 0) { grelha.innerHTML = ""; vazio.style.display = "block"; document.getElementById("resumo").innerHTML = ""; ultimo = null; return; }
+        vazio.style.display = "none";
+        salas.sort((a, b) => String(a.identificador).localeCompare(String(b.identificador), "pt", { numeric: true }));
+        const html = salas.map(cartao).join("");
+        if (html !== ultimo) { grelha.innerHTML = html; document.getElementById("resumo").innerHTML = resumo(salas); ultimo = html; }
+    } catch (e) { aviso.style.display = "block"; }
+}
+function relogio() {
+    const d = new Date();
+    document.getElementById("hora").textContent = d.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    const t = d.toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    document.getElementById("data").textContent = t.charAt(0).toUpperCase() + t.slice(1);
+}
+relogio(); setInterval(relogio, 1000); atualizar(); setInterval(atualizar, 5000);
+</script>
+</body>
+</html>

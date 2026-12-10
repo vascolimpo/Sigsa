@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Disciplinas — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/disciplinas}">Disciplinas</a> / <span th:text="${disciplina.id} != null ? 'Editar disciplina' : 'Nova disciplina'"></span></p>
+                <h1 th:text="${disciplina.id} != null ? 'Editar disciplina' : 'Nova disciplina'"></h1>
+                <p class="subtitulo">Dados da disciplina e docentes que a leccionam.</p>
+            </div>
+        </div>
+
+        <form class="cartao formulario" th:action="@{/disciplinas}" th:object="${disciplina}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="campo">
+                    <label for="nome"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-book-open"/></svg>Nome</label>
+                    <input type="text" id="nome" th:field="*{nome}" placeholder="ex: Programação I" />
+                    <span class="erro" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                </div>
+                <div class="campo">
+                    <label for="codigo"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-hash"/></svg>Código</label>
+                    <input type="text" id="codigo" th:field="*{codigo}" placeholder="ex: PRG1" />
+                    <span class="erro" th:if="${#fields.hasErrors('codigo')}" th:errors="*{codigo}"></span>
+                </div>
+                <div class="grupo-titulo">Docentes da disciplina</div>
+                <div class="campo">
+                    <label for="regente"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-user-check"/></svg>Regente</label>
+                    <select id="regente" name="regente">
+                        <option value="">— escolher —</option>
+                        <option th:each="doc : ${docentes}" th:value="${doc.id}" th:text="${doc.nome}"
+                                th:selected="${doc.id == regenteSel}"></option>
+                    </select>
+                </div>
+                <div class="grelha-2">
+                <div class="campo">
+                    <label for="assistente1"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-users"/></svg>Assistente 1 <span class="opcional">(opcional)</span></label>
+                    <select id="assistente1" name="assistente1">
+                        <option value="">— nenhum —</option>
+                        <option th:each="doc : ${docentes}" th:value="${doc.id}" th:text="${doc.nome}"
+                                th:selected="${doc.id == assistente1Sel}"></option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="assistente2"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-users"/></svg>Assistente 2 <span class="opcional">(opcional)</span></label>
+                    <select id="assistente2" name="assistente2">
+                        <option value="">— nenhum —</option>
+                        <option th:each="doc : ${docentes}" th:value="${doc.id}" th:text="${doc.nome}"
+                                th:selected="${doc.id == assistente2Sel}"></option>
+                    </select>
+                </div>
+                </div>
+                <p class="nota">O regente e os assistentes podem iniciar e terminar as aulas da disciplina com o seu cartão.</p>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar</button>
+                <a class="botao-secundario" th:href="@{/disciplinas}">Cancelar</a>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
+</html>

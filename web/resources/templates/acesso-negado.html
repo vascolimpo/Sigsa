@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sem permissão — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <section class="acesso-negado cartao">
+            <span class="acesso-negado-icone" aria-hidden="true"><svg class="icone"><use href="#i-auditoria"/></svg></span>
+            <h1>Esta área não está disponível para a sua conta</h1>
+            <p>Se acha que devia ter acesso, fale com um administrador master.</p>
+            <div class="acesso-negado-acoes">
+                <a class="botao" th:href="@{/}">Voltar ao início</a>
+                <a class="botao-secundario" th:href="@{/perfil}">O meu perfil</a>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

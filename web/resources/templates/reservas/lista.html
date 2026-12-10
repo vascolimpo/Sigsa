@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reservas — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Reservas</h1>
+                <p class="subtitulo">Ocupações pontuais de uma sala, numa data e intervalo (defesas, exames, reuniões, aulas extra).</p>
+            </div>
+            <div class="acoes-cabecalho">
+                <a class="botao-secundario" th:href="@{/historico}"><svg class="icone" aria-hidden="true"><use href="#i-historico"/></svg>Histórico</a>
+                <a class="botao" th:href="@{/reservas/nova}"><svg class="icone" aria-hidden="true"><use href="#i-calendar-plus"/></svg>Nova reserva</a>
+            </div>
+        </div>
+
+        <div class="alerta sucesso" th:if="${mensagem}" role="status">
+            <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+            <span th:text="${mensagem}"></span>
+        </div>
+        <div class="alerta erro" th:if="${erro}" role="alert">
+            <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+            <span th:text="${erro}"></span>
+        </div>
+
+        <div class="cartao">
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar…" aria-label="Pesquisar na tabela"
+                           data-filtrar="#tabela-reservas" data-contagem="#contagem-tabela-reservas">
+                </label>
+                <div class="filtros" data-tabela="#tabela-reservas" data-chips="#chips-tabela-reservas">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-activity"/></svg>Estado</label><select data-campo="estado" data-rotulo="Estado" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-salas"/></svg>Sala</label><select data-campo="sala" data-rotulo="Sala" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>De</label><input type="date" data-campo="data" data-tipo="desde" data-rotulo="Data"></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Até</label><input type="date" data-campo="data" data-tipo="ate" data-rotulo="Data"></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-shield-plus"/></svg>Controlo</label><select data-campo="controlo" data-rotulo="Controlo"><option value="">Todos</option><option value="Com disciplina (cartão)">Com disciplina (cartão)</option><option value="Só pela hora">Só pela hora</option></select></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-tabela-reservas"></span>
+            </div>
+            <div class="filtros-chips" id="chips-tabela-reservas" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-reservas">
+                    <thead>
+                        <tr>
+                            <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Data</th>
+                            <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Hora</th>
+                            <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Sala</th>
+                            <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-bookmark"/></svg>Ocasião</th>
+                            <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Controlo da sala</th>
+                            <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-certo"/></svg>Estado</th>
+                            <th class="coluna-acoes"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-acoes"/></svg><span>Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="l : ${reservas}"
+                            th:attr="data-f-estado=${l.estadoTexto},data-f-sala=${l.reserva.sala.identificador},data-f-data=${l.reserva.data},data-f-controlo=${l.reserva.disciplina != null ? 'Com disciplina (cartão)' : 'Só pela hora'}">
+                            <td class="numerico" th:text="${#temporals.format(l.reserva.data, 'dd/MM/yyyy')}"></td>
+                            <td class="numerico" th:text="${#temporals.format(l.reserva.horaInicio, 'HH:mm')} + ' – ' + ${#temporals.format(l.reserva.horaFim, 'HH:mm')}"></td>
+                            <td class="principal" th:text="${l.reserva.sala.identificador}"></td>
+                            <td th:text="${l.reserva.titulo}"></td>
+                            <td class="secundario">
+                                <span th:if="${l.reserva.disciplina != null}" th:text="'Cartão: docentes de ' + ${l.reserva.disciplina.nome}"></span>
+                                <span th:if="${l.reserva.disciplina == null}">Só pela hora (sem cartão)</span>
+                            </td>
+                            <td><span class="selo" th:classappend="${l.selo}" th:text="${l.estadoTexto}"></span></td>
+                            <td class="coluna-acoes">
+                                <div class="acoes" th:if="${l.cancelavel}">
+                                    <form th:if="${#lists.isEmpty(l.devolviveis)}"
+                                          th:action="@{/reservas/{id}/cancelar(id=${l.reserva.id})}" method="post"
+                                          data-confirmar="Cancelar esta reserva? A sala fica disponível." data-confirmar-titulo="Cancelar reserva" data-confirmar-botao="Cancelar reserva" data-confirmar-perigo>
+                                        <button type="submit">Cancelar</button>
+                                    </form>
+                                    <button type="button" th:unless="${#lists.isEmpty(l.devolviveis)}"
+                                            th:attr="data-abrir='cancelar-' + ${l.reserva.id}">Cancelar</button>
+                                </div>
+                                <dialog class="dialogo" th:unless="${#lists.isEmpty(l.devolviveis)}" th:id="'cancelar-' + ${l.reserva.id}">
+                                    <form th:action="@{/reservas/{id}/cancelar(id=${l.reserva.id})}" method="post">
+                                        <h2>Cancelar reserva?</h2>
+                                        <p class="dialogo-resumo">
+                                            <strong th:text="${l.reserva.titulo}"></strong><br>
+                                            <span th:text="${l.reserva.sala.identificador} + ' · ' + ${#temporals.format(l.reserva.data, 'dd/MM/yyyy')} + ' · '
+                                                + ${#temporals.format(l.reserva.horaInicio, 'HH:mm')} + ' – ' + ${#temporals.format(l.reserva.horaFim, 'HH:mm')}"></span>
+                                        </p>
+                                        <p>Estas aulas foram deslocadas por causa desta reserva. Quer devolvê-las à sala original?</p>
+                                        <label class="devolver" th:each="d : ${l.devolviveis}">
+                                            <input type="checkbox" name="devolver" th:value="${d.id}" checked>
+                                            <span>
+                                                <strong th:text="${d.horario.disciplina.nome} + ' · ' + ${d.horario.siglasCursos} + ' ' + ${d.horario.nivel} + 'º · '
+                                                    + ${#temporals.format(d.horario.horaInicio, 'HH:mm')} + ' – ' + ${#temporals.format(d.horario.horaFim, 'HH:mm')}"></strong>
+                                                <small th:text="'Sala ' + ${d.salaDestino.identificador} + ' → volta para a sala ' + ${d.horario.sala.identificador}"></small>
+                                            </span>
+                                        </label>
+                                        <p class="nota-rodape">Uma aula só volta se a sala original estiver livre e a aula ainda não tiver começado.</p>
+                                        <div class="dialogo-acoes">
+                                            <button type="button" class="botao-secundario" data-fechar>Manter reserva</button>
+                                            <button type="submit" name="semDevolver" value="1" class="botao-secundario">Só cancelar a reserva</button>
+                                            <button type="submit" class="botao botao-perigo">Cancelar e devolver as aulas escolhidas</button>
+                                        </div>
+                                    </form>
+                                </dialog>
+                            </td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(reservas)}">
+                            <td class="vazio" colspan="7">Não há reservas marcadas.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="7">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="nota-rodape">
+            Reservas com disciplina: se ninguém passar o cartão até <strong th:text="${tolerancia}">15</strong> minutos
+            depois do início, a reserva fica marcada como «não usada» e a sala é libertada.
+            Reservas sem disciplina: se o evento não se realizar, cancele-a aqui.
+        </p>
+    </main>
+</div>
+<script>
+document.querySelectorAll("[data-abrir]").forEach(function (b) {
+    b.addEventListener("click", function () { document.getElementById(b.getAttribute("data-abrir")).showModal(); });
+});
+document.querySelectorAll("dialog [data-fechar]").forEach(function (b) {
+    b.addEventListener("click", function () { b.closest("dialog").close(); });
+});
+</script>
+</body>
+</html>

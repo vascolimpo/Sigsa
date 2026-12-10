@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cursos — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Cursos</h1>
+                <p class="subtitulo">Cursos aos quais os horários das aulas se destinam.</p>
+            </div>
+            <a class="botao" th:href="@{/cursos/novo}"><svg class="icone" aria-hidden="true"><use href="#i-graduation-cap"/></svg>Novo curso</a>
+        </div>
+
+        <div class="alerta sucesso" th:if="${mensagem}" role="status">
+            <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+            <span th:text="${mensagem}"></span>
+        </div>
+        <div class="alerta erro" th:if="${erro}" role="alert">
+            <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+            <span th:text="${erro}"></span>
+        </div>
+
+        <div class="cartao">
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar…" aria-label="Pesquisar na tabela"
+                           data-filtrar="#tabela-cursos" data-contagem="#contagem-tabela-cursos">
+                </label>
+                <div class="filtros" data-tabela="#tabela-cursos" data-chips="#chips-tabela-cursos">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-horarios"/></svg>Horários</label><select data-campo="horarios" data-rotulo="Horários"><option value="">Todos</option><option value="Com horários">Com horários</option><option value="Sem horários">Sem horários</option></select></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-tabela-cursos"></span>
+            </div>
+            <div class="filtros-chips" id="chips-tabela-cursos" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-cursos">
+                    <thead>
+                        <tr>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-graduation-cap"/></svg>Nome</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-tag"/></svg>Sigla</th>
+                            <th class="coluna-acoes"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-acoes"/></svg><span>Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="curso : ${cursos}"
+                            th:attr="data-f-horarios=${cursosComHorario.contains(curso.id) ? 'Com horários' : 'Sem horários'}">
+                            <td class="principal" th:text="${curso.nome}"></td>
+                            <td><code th:text="${curso.sigla}"></code></td>
+                            <td class="coluna-acoes">
+                                <div class="acoes">
+                                    <a th:href="@{/cursos/{id}/editar(id=${curso.id})}">Editar</a>
+                                    <form th:action="@{/cursos/{id}/remover(id=${curso.id})}"
+                                          method="post"
+                                          data-confirmar="Remover este curso?" data-confirmar-titulo="Remover curso" data-confirmar-botao="Remover" data-confirmar-perigo>
+                                        <button type="submit">Remover</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(cursos)}">
+                            <td class="vazio" colspan="3">Ainda não há cursos cadastrados.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="3">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

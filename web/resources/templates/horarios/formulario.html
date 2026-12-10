@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Horários — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/horarios}">Horários</a> / <span th:text="${horario.id} != null ? 'Editar horário' : 'Novo horário'"></span></p>
+                <h1 th:text="${horario.id} != null ? 'Editar horário' : 'Novo horário'"></h1>
+                <p class="subtitulo">Define quando e onde decorre a aula.</p>
+            </div>
+        </div>
+
+        <form class="cartao formulario" th:action="@{/horarios}" th:object="${horario}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <div class="alerta aviso" th:if="${avisosDocente != null}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div>
+                        <strong>O docente já tem aula a essa hora</strong>
+                        <ul class="lista-avisos">
+                            <li th:each="a : ${avisosDocente}" th:text="${a}"></li>
+                        </ul>
+                        Como a disciplina tem mais de um docente, o assistente pode ficar numa sala e o regente ir a outra.
+                        Quer guardar mesmo assim?
+                    </div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="grupo-titulo primeiro">Aula</div>
+                <div class="campo">
+                    <label for="sala"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Sala</label>
+                    <select id="sala" th:field="*{sala}">
+                        <option value="">— seleccione —</option>
+                        <option th:each="s : ${salas}" th:value="${s.id}" th:text="${s.identificador}"></option>
+                    </select>
+                    <span class="erro" th:if="${#fields.hasErrors('sala')}" th:errors="*{sala}"></span>
+                
+                    <span class="erro" th:if="${#fields.hasErrors('horaInicio')}" th:errors="*{horaInicio}"></span>
+                </div>
+                <div class="campo">
+                    <label for="disciplina"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-book-open"/></svg>Disciplina</label>
+                    <select id="disciplina" th:field="*{disciplina}">
+                        <option value="">— seleccione —</option>
+                        <option th:each="d : ${disciplinas}" th:value="${d.id}" th:text="${d.nome} + ' (' + ${d.codigo} + ')'"
+                                th:attr="data-extras=${extrasPorDisciplina != null && extrasPorDisciplina.get(d.id) != null ? extrasPorDisciplina.get(d.id) : ''}"></option>
+                    </select>
+                    <span class="erro" th:if="${#fields.hasErrors('disciplina')}" th:errors="*{disciplina}"></span>
+                </div>
+                <div class="campo">
+                    <label for="docente"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-user"/></svg>Docente</label>
+                    <select id="docente" th:field="*{docente}">
+                        <option value="">— seleccione —</option>
+                        <option th:each="doc : ${docentes}" th:value="${doc.id}" th:text="${doc.nome}"></option>
+                    </select>
+                    <span class="erro" th:if="${#fields.hasErrors('docente')}" th:errors="*{docente}"></span>
+                    <span class="ajuda">Tem de ser o regente ou um dos assistentes da disciplina.</span>
+                </div>
+                <div class="grupo-titulo">Turma</div>
+                <div class="grelha-2">
+                <div class="campo">
+                    <label for="curso"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-graduation-cap"/></svg>Curso</label>
+                    <select id="curso" th:field="*{curso}">
+                        <option value="">— seleccione —</option>
+                        <option th:each="c : ${cursos}" th:value="${c.id}" th:text="${c.sigla}"></option>
+                    </select>
+                    <span class="erro" th:if="${#fields.hasErrors('curso')}" th:errors="*{curso}"></span>
+                </div>
+                <div class="campo">
+                    <label for="nivel"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cursos"/></svg>Nível</label>
+                    <input type="number" id="nivel" th:field="*{nivel}" min="1" max="6" />
+                    <span class="erro" th:if="${#fields.hasErrors('nivel')}" th:errors="*{nivel}"></span>
+                </div>
+                </div>
+                <div class="campo">
+                    <label for="turno"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-sun-moon"/></svg>Turno</label>
+                    <select id="turno" th:field="*{turno}">
+                        <option th:each="t : ${turnos}" th:value="${t}"
+                                th:text="${t.name() == 'LABORAL' ? 'Laboral' : 'Pós-laboral'}"></option>
+                    </select>
+                </div>
+                <div class="campo" id="bloco-partilhada">
+                    <div class="campo-checkbox">
+                        <input type="checkbox" id="partilhada" />
+                        <label for="partilhada">Aula partilhada com outros cursos</label>
+                    </div>
+                    <div id="partilhada-caixa" hidden>
+                        <span class="ajuda">Mesmo nível e turno. Escolha os outros cursos que assistem a esta aula (por exemplo, no anfiteatro).</span>
+                        <div class="cursos-extra">
+                            <label class="curso-extra" th:each="c : ${cursos}" th:attr="data-curso=${c.id}">
+                                <input type="checkbox" name="cursosExtra" th:value="${c.id}"
+                                       th:checked="${idsExtra != null && #lists.contains(idsExtra, c.id)}" />
+                                <span th:text="${c.sigla}"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="grupo-titulo">Quando</div>
+                <div class="campo">
+                    <label for="diaSemana"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Dia da semana</label>
+                    <select id="diaSemana" th:field="*{diaSemana}">
+                        <option th:each="dia : ${diasSemana}" th:value="${dia}"
+                                th:text="${dia.name() == 'TERCA' ? 'Terça-feira' : (dia.name() == 'SABADO' ? 'Sábado' : #strings.capitalize(#strings.toLowerCase(dia.name())) + '-feira')}"></option>
+                    </select>
+                </div>
+                <div class="grelha-2">
+                <div class="campo">
+                    <label for="horaInicio"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Hora de início</label>
+                    <input type="time" id="horaInicio" th:field="*{horaInicio}" />
+                </div>
+                <div class="campo">
+                    <label for="horaFim"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Hora de fim</label>
+                    <input type="time" id="horaFim" th:field="*{horaFim}" />
+                    <span class="erro" th:if="${#fields.hasErrors('horaFim')}" th:errors="*{horaFim}"></span>
+                </div>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao" th:unless="${avisosDocente != null}">Guardar</button>
+                <button type="submit" class="botao" name="confirmarDocente" th:value="${chaveConfirmacao}"
+                        th:if="${avisosDocente != null}">Guardar mesmo assim</button>
+                <a class="botao-secundario" th:href="@{/horarios}">Cancelar</a>
+            </div>
+        </form>
+    </main>
+</div>
+
+<script>
+(function () {
+    var chk = document.getElementById("partilhada");
+    var caixa = document.getElementById("partilhada-caixa");
+    var curso = document.getElementById("curso");
+    var disc = document.getElementById("disciplina");
+    var extras = Array.prototype.slice.call(document.querySelectorAll('input[name="cursosExtra"]'));
+    var tocou = false;
+
+    function ajustar() {
+        // o curso principal nao aparece como "extra"
+        document.querySelectorAll(".curso-extra").forEach(function (l) {
+            var igual = l.getAttribute("data-curso") === curso.value;
+            l.hidden = igual;
+            if (igual) { l.querySelector("input").checked = false; }
+        });
+    }
+    function mostrar() {
+        caixa.hidden = !chk.checked;
+        if (!chk.checked) { extras.forEach(function (e) { e.checked = false; }); }
+    }
+    chk.checked = extras.some(function (e) { return e.checked; });
+    chk.addEventListener("change", function () { tocou = true; mostrar(); });
+    extras.forEach(function (e) { e.addEventListener("change", function () { tocou = true; }); });
+    curso.addEventListener("change", ajustar);
+
+    // Disciplina que ja teve uma aula partilhada: propoe os mesmos cursos (so se ainda nada foi mexido)
+    disc.addEventListener("change", function () {
+        if (tocou || extras.some(function (e) { return e.checked; })) { return; }
+        var op = disc.options[disc.selectedIndex];
+        var ids = op && op.getAttribute("data-extras") ? op.getAttribute("data-extras").split(",") : [];
+        if (ids.length === 0) { return; }
+        extras.forEach(function (e) { e.checked = ids.indexOf(e.value) !== -1; });
+        chk.checked = true; mostrar(); ajustar();
+    });
+    mostrar(); ajustar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Salas — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/salas}">Salas</a> / <span th:text="${sala.id} != null ? 'Editar sala' : 'Nova sala'"></span></p>
+                <h1 th:text="${sala.id} != null ? 'Editar sala' : 'Nova sala'"></h1>
+                <p class="subtitulo">Sala de aula monitorizada pelo painel e pelo dispositivo.</p>
+            </div>
+        </div>
+
+        <form class="cartao formulario" th:action="@{/salas}" th:object="${sala}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="campo">
+                    <label for="identificador"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Identificador</label>
+                    <input type="text" id="identificador" th:field="*{identificador}" placeholder="ex: H2E2" />
+                    <span class="erro" th:if="${#fields.hasErrors('identificador')}" th:errors="*{identificador}"></span>
+                </div>
+                <div class="campo">
+                    <label for="departamentoId"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-departamento"/></svg>Departamento</label>
+                    <select id="departamentoId" name="departamentoId" th:required="${!#lists.isEmpty(departamentos)}">
+                        <option value="">— seleccione —</option>
+                        <option th:each="d : ${departamentos}" th:value="${d.id}"
+                                th:text="${d.sigla + ' — ' + d.nome}"
+                                th:selected="${departamentoId != null && departamentoId == d.id}"></option>
+                    </select>
+                    <span class="ajuda" th:if="${#lists.isEmpty(departamentos)}">
+                        Ainda não há departamentos. <a th:href="@{/departamentos/novo}">Crie o primeiro</a> para os poder escolher aqui.
+                    </span>
+                </div>
+                <div class="campo">
+                    <label for="capacidade"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-users"/></svg>Capacidade <span class="opcional">(opcional)</span></label>
+                    <input type="number" id="capacidade" th:field="*{capacidade}" placeholder="ex: 40" min="1" />
+                </div>
+                <p class="nota" th:if="${sala.id} == null">
+                    Ao criar a sala, o sistema regista automaticamente o seu estado inicial como "Livre".
+                </p>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar</button>
+                <a class="botao-secundario" th:href="@{/salas}">Cancelar</a>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Administradores — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Administradores</h1>
+                <p class="subtitulo">Quem tem acesso a esta área de gestão. Só o master gere esta lista.</p>
+            </div>
+            <a class="botao" th:href="@{/administradores/novo}"><svg class="icone" aria-hidden="true"><use href="#i-shield-plus"/></svg>Novo administrador</a>
+        </div>
+
+        <div class="alerta sucesso" th:if="${mensagem}" role="status">
+            <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+            <span th:text="${mensagem}"></span>
+        </div>
+        <div class="alerta sucesso" th:if="${senhaTemporaria}" role="status">
+            <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+            <div>
+                Senha temporária de <b th:text="${utilizadorRepos}">utilizador</b>:
+                <code style="font-size:1.15em;font-weight:700;letter-spacing:.06em" th:text="${senhaTemporaria}">XXXXXXXXXX</code><br>
+                É mostrada só esta vez. Entregue-a ao utilizador: terá de definir uma nova no primeiro acesso.
+            </div>
+        </div>
+        <div class="alerta erro" th:if="${erro}" role="alert">
+            <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+            <span th:text="${erro}"></span>
+        </div>
+
+        <div class="cartao">
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar…" aria-label="Pesquisar na tabela"
+                           data-filtrar="#tabela-administradores" data-contagem="#contagem-tabela-administradores">
+                </label>
+                <div class="filtros" data-tabela="#tabela-administradores" data-chips="#chips-tabela-administradores">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Papel</label><select data-campo="papel" data-rotulo="Papel"><option value="">Todos</option><option value="Master">Master</option><option value="Administrador">Administrador</option></select></div>
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-activity"/></svg>Estado</label><select data-campo="estado" data-rotulo="Estado"><option value="">Todos</option><option value="Ativo">Ativo</option><option value="Inativo">Inativo</option></select></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-tabela-administradores"></span>
+            </div>
+            <div class="filtros-chips" id="chips-tabela-administradores" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-administradores">
+                    <thead>
+                        <tr>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-user"/></svg>Utilizador</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cracha"/></svg>Nome completo</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cracha"/></svg>Email</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-auditoria"/></svg>Papel</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-certo"/></svg>Estado</th>
+                            <th class="coluna-acoes"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-acoes"/></svg><span>Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="admin : ${administradores}"
+                            th:attr="data-f-estado=${admin.ativo ? 'Ativo' : 'Inativo'},data-f-papel=${admin.papel.rotulo}">
+                            <td class="principal" th:text="${admin.username}"></td>
+                            <td class="secundario" th:text="${admin.nomeCompleto}"></td>
+                            <td class="secundario" th:text="${admin.email != null} ? ${admin.email} : '—'"></td>
+                            <td><span class="selo" th:classappend="${admin.master} ? 'selo-master' : 'selo-neutro'" th:text="${admin.papel.rotulo}"></span></td>
+                            <td><span class="selo" th:classappend="${admin.ativo} ? 'selo-livre' : 'selo-neutro'" th:text="${admin.ativo} ? 'Ativo' : 'Inativo'"></span></td>
+                            <td class="coluna-acoes">
+                                <div class="acoes">
+                                    <a th:href="@{/administradores/{id}/editar(id=${admin.id})}">Editar</a>
+                                    <form th:if="${!admin.master}" th:action="@{/administradores/{id}/repor-senha(id=${admin.id})}"
+                                          method="post"
+                                          data-confirmar="Repor a senha deste administrador? Será gerada uma senha temporária." data-confirmar-titulo="Repor senha" data-confirmar-botao="Repor senha">
+                                        <button type="submit">Repor senha</button>
+                                    </form>
+                                    <form th:action="@{/administradores/{id}/remover(id=${admin.id})}"
+                                          method="post"
+                                          data-confirmar="Remover este administrador?" data-confirmar-titulo="Remover administrador" data-confirmar-botao="Remover" data-confirmar-perigo>
+                                        <button type="submit">Remover</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(administradores)}">
+                            <td class="vazio" colspan="6">Ainda não há administradores cadastrados.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="6">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

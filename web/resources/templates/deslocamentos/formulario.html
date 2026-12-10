@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Deslocar aula — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/deslocamentos}">Deslocamentos</a> / Deslocar aula</p>
+                <h1>Deslocar aula</h1>
+                <p class="subtitulo">A aula muda de sala só na data escolhida. O dia e a hora não mudam.</p>
+            </div>
+        </div>
+
+        <div class="pagina-formulario">
+        <form class="cartao formulario" th:action="@{/deslocamentos}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${erro}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <span th:text="${erro}"></span>
+                </div>
+
+                <div class="grupo-titulo primeiro">Aula</div>
+                <div class="campo">
+                    <label for="horarioId"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-book-open"/></svg>Aula a deslocar</label>
+                    <select id="horarioId" name="horarioId" required>
+                        <option value="">— seleccione —</option>
+                        <option th:each="h : ${aulas}" th:value="${h.id}"
+                                th:attr="data-dia=${h.diaSemana.name()},data-sala=${h.sala.id},data-cap=${h.sala.capacidade != null ? h.sala.capacidade : ''},data-nome-sala=${h.sala.identificador},data-hora=${#temporals.format(h.horaInicio, 'HH:mm') + '–' + #temporals.format(h.horaFim, 'HH:mm')},data-disc=${h.disciplina.nome + ' (' + h.siglasCursos + ' ' + h.nivel + 'º)'}"
+                                th:text="${h.diaSemana.name() == 'TERCA' ? 'Terça' : (h.diaSemana.name() == 'SABADO' ? 'Sábado' : #strings.capitalize(#strings.toLowerCase(h.diaSemana.name())))}
+                                         + ' · ' + ${#temporals.format(h.horaInicio, 'HH:mm')} + '–' + ${#temporals.format(h.horaFim, 'HH:mm')}
+                                         + ' · ' + ${h.sala.identificador} + ' · ' + ${h.disciplina.nome}
+                                         + ' (' + ${h.siglasCursos} + ' ' + ${h.nivel} + 'º)'"
+                                th:selected="${horarioId != null && horarioId == h.id}"></option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="data"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Data em que a aula é deslocada</label>
+                    <input type="date" id="data" name="data" th:value="${data}" required />
+                    <span class="erro" id="aviso-dia" hidden></span>
+                </div>
+
+                <div class="grupo-titulo">Para onde</div>
+                <div class="campo" th:attr="data-url=@{/deslocamentos/salas-livres}" id="bloco-destino">
+                    <label for="salaDestinoId"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Sala de destino</label>
+                    <select id="salaDestinoId" name="salaDestinoId" required>
+                        <option value="">— seleccione —</option>
+                        <option th:each="s : ${salas}" th:value="${s.id}" th:text="${s.identificador}"
+                                th:attr="data-nome=${s.identificador},data-cap=${s.capacidade != null ? s.capacidade : ''}"
+                                th:selected="${salaDestinoId != null && salaDestinoId == s.id}"></option>
+                    </select>
+                    <span class="ajuda" id="ajuda-destino">As salas ocupadas nesse intervalo ficam desactivadas.</span>
+                    <span class="aviso-cap" id="aviso-cap" hidden></span>
+                </div>
+                <div class="alerta aviso" id="aviso-capacidade" th:if="${avisosCapacidade != null}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div>
+                        <strong>Sala com menos lugares do que a atual</strong>
+                        <ul class="lista-avisos">
+                            <li th:each="av : ${avisosCapacidade}" th:text="${av.texto}"></li>
+                        </ul>
+                        Se a turma couber, pode deslocar mesmo assim. Se não, volte e escolha outra sala.
+                    </div>
+                </div>
+                <div class="campo">
+                    <label for="motivo"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-message-square-text"/></svg>Motivo <span class="opcional">(opcional)</span></label>
+                    <input type="text" id="motivo" name="motivo" maxlength="200" th:value="${motivo}"
+                           placeholder="ex.: Sala ocupada por defesa de projecto" />
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <th:block th:if="${avisosCapacidade != null}">
+                    <button type="submit" name="aceitarCapacidade" value="1" class="botao" id="btn-mesmo-assim">Deslocar mesmo assim</button>
+                    <button type="button" class="botao-secundario" id="btn-voltar-sala">Voltar e escolher outra sala</button>
+                </th:block>
+                <button type="submit" class="botao" id="btn-normal" th:hidden="${avisosCapacidade != null}">Deslocar aula</button>
+                <a class="botao-secundario" th:href="@{/deslocamentos}">Cancelar</a>
+            </div>
+        </form>
+        <aside class="painel-lateral cartao">
+            <div class="cartao-cabecalho"><h2>Resumo do deslocamento</h2></div>
+            <dl class="resumo">
+                <div><dt>Aula</dt><dd id="res-aula">—</dd></div>
+                <div><dt>Dia e hora</dt><dd id="res-quando">—</dd></div>
+                <div><dt>Sala original</dt><dd id="res-origem">—</dd></div>
+                <div><dt>Sala de destino</dt><dd id="res-destino">—</dd></div>
+                <div><dt>Lugares</dt><dd id="res-lugares">—</dd></div>
+            </dl>
+            <p class="painel-nota">O deslocamento vale só para a data escolhida. Nas outras semanas a aula continua na sala original.</p>
+        </aside>
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    var aula = document.getElementById("horarioId");
+    var data = document.getElementById("data");
+    var destino = document.getElementById("salaDestinoId");
+    var aviso = document.getElementById("aviso-dia");
+    var ajuda = document.getElementById("ajuda-destino");
+    var url = document.getElementById("bloco-destino").getAttribute("data-url");
+
+    var DIAS = { SEGUNDA: 1, TERCA: 2, QUARTA: 3, QUINTA: 4, SEXTA: 5, SABADO: 6 };
+    var NOMES = { SEGUNDA: "segunda-feira", TERCA: "terça-feira", QUARTA: "quarta-feira",
+                  QUINTA: "quinta-feira", SEXTA: "sexta-feira", SABADO: "sábado" };
+
+    function opcaoAula() { return aula.options[aula.selectedIndex]; }
+
+    function verificarDia() {
+        aviso.hidden = true;
+        if (!aula.value || !data.value) { return true; }
+        var dia = opcaoAula().getAttribute("data-dia");
+        var d = new Date(data.value + "T12:00:00");
+        if (d.getDay() !== DIAS[dia]) {
+            aviso.textContent = "Esta aula é de " + NOMES[dia] + ". Escolha uma data nesse dia da semana.";
+            aviso.hidden = false;
+            return false;
+        }
+        return true;
+    }
+
+    function actualizarSalas() {
+        var ok = verificarDia();
+        var salaOriginal = aula.value ? opcaoAula().getAttribute("data-sala") : null;
+        // repoe tudo
+        Array.prototype.forEach.call(destino.options, function (o) {
+            if (!o.value) { return; }
+            o.disabled = (salaOriginal !== null && o.value === salaOriginal);
+            o.textContent = o.getAttribute("data-nome") + (o.disabled ? " (sala da aula)" : "");
+        });
+        if (!aula.value || !data.value || !ok) { return; }
+        fetch(url + "?horarioId=" + encodeURIComponent(aula.value) + "&data=" + encodeURIComponent(data.value),
+              { headers: { "Accept": "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (salas) {
+                var livres = 0;
+                salas.forEach(function (s) {
+                    var o = destino.querySelector('option[value="' + s.id + '"]');
+                    if (!o) { return; }
+                    if (s.livre) { livres++; return; }
+                    o.disabled = true;
+                    o.textContent = o.getAttribute("data-nome") + " (ocupada: " + s.motivo + ")";
+                });
+                ajuda.textContent = livres + (livres === 1 ? " sala livre" : " salas livres") + " nesse intervalo.";
+                if (destino.selectedOptions.length && destino.selectedOptions[0].disabled) { destino.value = ""; }
+            })
+            .catch(function () {});
+    }
+
+    // Aviso imediato quando a sala escolhida tem menos lugares do que a sala atual da aula
+    var avisoCap = document.getElementById("aviso-cap");
+    function actualizarCapacidade() {
+        avisoCap.hidden = true;
+        if (!aula.value || !destino.value) { return; }
+        var origem = parseInt(opcaoAula().getAttribute("data-cap"), 10);
+        var cap = parseInt(destino.options[destino.selectedIndex].getAttribute("data-cap"), 10);
+        if (!isNaN(origem) && !isNaN(cap) && cap < origem) {
+            avisoCap.textContent = "Atenção: esta sala tem " + cap + " lugares e a sala atual da aula tem " + origem + ".";
+            avisoCap.hidden = false;
+        }
+    }
+    destino.addEventListener("change", actualizarCapacidade);
+    aula.addEventListener("change", actualizarCapacidade);
+    var voltar = document.getElementById("btn-voltar-sala");
+    if (voltar) {
+        voltar.addEventListener("click", function () {
+            document.getElementById("aviso-capacidade").hidden = true;
+            document.getElementById("btn-mesmo-assim").hidden = true;
+            voltar.hidden = true;
+            document.getElementById("btn-normal").hidden = false;
+            destino.focus();
+        });
+    }
+
+    // Resumo ao lado
+    var rAula = document.getElementById("res-aula"), rQuando = document.getElementById("res-quando"),
+        rOrigem = document.getElementById("res-origem"), rDestino = document.getElementById("res-destino"),
+        rLugares = document.getElementById("res-lugares");
+    function resumo() {
+        var o = aula.value ? opcaoAula() : null;
+        rAula.textContent = o ? o.getAttribute("data-disc") : "—";
+        var quando = "—";
+        if (o) {
+            quando = o.getAttribute("data-hora");
+            if (data.value) {
+                var p = data.value.split("-");
+                quando = p[2] + "/" + p[1] + "/" + p[0] + ", " + quando;
+            }
+        }
+        rQuando.textContent = quando;
+        rOrigem.textContent = o ? o.getAttribute("data-nome-sala") : "—";
+        var d = destino.value ? destino.options[destino.selectedIndex] : null;
+        rDestino.textContent = d ? d.getAttribute("data-nome") : "—";
+        var co = o ? parseInt(o.getAttribute("data-cap"), 10) : NaN, cd = d ? parseInt(d.getAttribute("data-cap"), 10) : NaN;
+        rLugares.textContent = (isNaN(co) ? "?" : co) + " → " + (isNaN(cd) ? "?" : cd);
+        if (!o || !d) { rLugares.textContent = "—"; }
+    }
+    ["change", "input"].forEach(function (ev) {
+        aula.addEventListener(ev, resumo); data.addEventListener(ev, resumo); destino.addEventListener(ev, resumo);
+    });
+    resumo();
+
+    aula.addEventListener("change", actualizarSalas);
+    data.addEventListener("change", actualizarSalas);
+    actualizarSalas();
+    actualizarCapacidade();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Docentes — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/docentes}">Docentes</a> / <span th:text="${docente.id} != null ? 'Editar docente' : 'Novo docente'"></span></p>
+                <h1 th:text="${docente.id} != null ? 'Editar docente' : 'Novo docente'"></h1>
+                <p class="subtitulo">Dados do docente e cartão RFID usado para iniciar e terminar aulas.</p>
+            </div>
+        </div>
+
+        <div class="pagina-formulario">
+        <form class="cartao formulario" th:action="@{/docentes}" th:object="${docente}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="grupo-titulo primeiro">Dados do docente<small>Nome como aparece nos horários e no painel.</small></div>
+
+                <div class="campo">
+                    <label for="nome"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cracha"/></svg>Nome</label>
+                    <input type="text" id="nome" th:field="*{nome}" />
+                    <span class="erro" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                </div>
+                <div class="campo">
+                    <label for="email"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-email"/></svg>Email</label>
+                    <input type="email" id="email" th:field="*{email}" />
+                    <span class="erro" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                </div>
+                <div class="grupo-titulo">Cartão RFID<small>Usado para iniciar e terminar as aulas.</small></div>
+                <div class="campo">
+                    <label for="uidRfid"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cartao"/></svg>UID do cartão RFID <span class="opcional">(opcional)</span></label>
+                    <div class="campo-com-botao">
+                        <input type="text" id="uidRfid" th:field="*{uidRfid}" placeholder="ex: A3B2C1D0" />
+                        <button type="button" class="botao-secundario" id="btn-ler-cartao">Ler cartão</button>
+                    </div>
+                    <span class="erro" th:if="${#fields.hasErrors('uidRfid')}" th:errors="*{uidRfid}"></span>
+
+                    <div class="leitura" id="leitura" hidden aria-live="polite"
+                         th:attr="data-docente=${docente.id},data-iniciar=@{/docentes/leitura/iniciar},data-estado=@{/docentes/leitura/estado},data-cancelar=@{/docentes/leitura/cancelar}">
+                        <p class="leitura-msg" id="leitura-msg"></p>
+                        <p class="leitura-uid numerico" id="leitura-uid" hidden></p>
+                        <div class="leitura-acoes">
+                            <button type="button" class="botao" id="leitura-usar" hidden>Usar este</button>
+                            <button type="button" class="botao-secundario" id="leitura-outro" hidden>Ler outro</button>
+                            <button type="button" class="botao-secundario" id="leitura-cancelar">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <span class="ajuda" id="ajuda-uid">Clique em «Ler cartão» e aproxime o cartão do leitor do gabinete. Também pode escrever o UID à mão. Pode ficar em branco por agora.</span>
+                </div>
+                <div class="campo-checkbox">
+                    <input type="checkbox" id="ativo" th:field="*{ativo}" />
+                    <label for="ativo">Docente ativo</label>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar</button>
+                <a class="botao-secundario" th:href="@{/docentes}">Cancelar</a>
+            </div>
+        </form>
+        <aside class="painel-lateral cartao">
+            <div class="cartao-cabecalho"><h2>Como registar o cartão</h2></div>
+            <ol class="passos">
+                <li>Clique em <strong>Ler cartão</strong>.</li>
+                <li>Aproxime o cartão no leitor do gabinete.</li>
+                <li>O UID aparece no formulário. Clique em <strong>Usar este</strong> e guarde.</li>
+            </ol>
+            <p class="painel-nota">Se o cartão já pertencer a outro docente, o sistema avisa antes de guardar.</p>
+        </aside>
+        </div>
+    </main>
+</div>
+
+<script>
+(function () {
+    var caixa = document.getElementById("leitura");
+    var botao = document.getElementById("btn-ler-cartao");
+    var campo = document.getElementById("uidRfid");
+    var msg = document.getElementById("leitura-msg");
+    var uidEl = document.getElementById("leitura-uid");
+    var usar = document.getElementById("leitura-usar");
+    var outro = document.getElementById("leitura-outro");
+    var cancelar = document.getElementById("leitura-cancelar");
+    var csrf = document.querySelector("input[name=_csrf]");
+    var token = null, relogio = null, falhas = 0, uidLido = null;
+
+    function cabecalhos() {
+        var h = {};
+        if (csrf) { h["X-CSRF-TOKEN"] = csrf.value; }
+        return h;
+    }
+    function mostrar(texto, uid, podeUsar, podeOutro) {
+        msg.textContent = texto;
+        uidEl.textContent = uid || "";
+        uidEl.hidden = !uid;
+        usar.hidden = !podeUsar;
+        outro.hidden = !podeOutro;
+    }
+    function parar() {
+        if (relogio) { clearInterval(relogio); relogio = null; }
+    }
+    function fechar() {
+        parar();
+        if (token) {
+            fetch(caixa.getAttribute("data-cancelar") + "?token=" + encodeURIComponent(token),
+                  { method: "POST", headers: cabecalhos() }).catch(function () {});
+        }
+        token = null; uidLido = null;
+        caixa.hidden = true;
+        botao.disabled = false;
+    }
+    function consultar() {
+        if (!token) { return; }
+        var url = caixa.getAttribute("data-estado") + "?token=" + encodeURIComponent(token);
+        var docente = caixa.getAttribute("data-docente");
+        if (docente) { url += "&docenteId=" + encodeURIComponent(docente); }
+        fetch(url, { headers: { "Accept": "application/json" } })
+            .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+            .then(function (e) {
+                falhas = 0;
+                if (e.fase === "AGUARDA") {
+                    mostrar("Aproxime o cartão do leitor… (" + e.segundosRestantes + " s)", null, false, false);
+                } else if (e.fase === "LIDO") {
+                    parar();
+                    uidLido = e.uid;
+                    if (e.livre) {
+                        mostrar("Cartão lido. Está livre.", e.uid, true, true);
+                    } else {
+                        mostrar("Este cartão já pertence a " + e.donoNome + ". Escolha outro cartão.", e.uid, false, true);
+                    }
+                } else if (e.fase === "EXPIRADO") {
+                    parar();
+                    mostrar("Tempo esgotado: nenhum cartão foi lido.", null, false, true);
+                } else {
+                    parar();
+                    mostrar("O pedido de leitura foi substituído ou terminou. Clique em «Ler outro» para tentar de novo.", null, false, true);
+                }
+            })
+            .catch(function () {
+                falhas++;
+                if (falhas >= 5) {
+                    parar();
+                    mostrar("Sem ligação ao servidor. Pode escrever o UID à mão.", null, false, true);
+                }
+            });
+    }
+    function iniciar() {
+        parar();
+        falhas = 0; uidLido = null;
+        caixa.hidden = false;
+        botao.disabled = true;
+        mostrar("A abrir o leitor…", null, false, false);
+        fetch(caixa.getAttribute("data-iniciar"), { method: "POST", headers: cabecalhos() })
+            .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); })
+            .then(function (d) {
+                token = d.token;
+                mostrar("Aproxime o cartão do leitor… (" + d.segundos + " s)", null, false, false);
+                relogio = setInterval(consultar, 1000);
+            })
+            .catch(function () {
+                mostrar("Não foi possível abrir o leitor. Pode escrever o UID à mão.", null, false, true);
+            });
+    }
+
+    botao.addEventListener("click", iniciar);
+    outro.addEventListener("click", iniciar);
+    cancelar.addEventListener("click", fechar);
+    usar.addEventListener("click", function () {
+        if (uidLido) { campo.value = uidLido; }
+        fechar();
+        campo.focus();
+    });
+})();
+</script>
+</body>
+</html>

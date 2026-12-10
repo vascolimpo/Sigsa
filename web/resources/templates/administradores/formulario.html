@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Administradores — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/administradores}">Administradores</a> / <span th:text="${ehNovo} ? 'Novo administrador' : 'Editar administrador'"></span></p>
+                <h1 th:text="${ehNovo} ? 'Novo administrador' : 'Editar administrador'"></h1>
+                <p class="subtitulo">Utilizador com acesso a esta área de gestão.</p>
+            </div>
+        </div>
+
+        <form class="cartao formulario" th:action="@{/administradores}" th:object="${administrador}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="campo">
+                    <label for="username"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-user"/></svg>Utilizador</label>
+                    <input type="text" id="username" th:field="*{username}" placeholder="ex: jsecretaria" />
+                    <span class="erro" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+                </div>
+                <div class="campo">
+                    <label for="nomeCompleto"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cracha"/></svg>Nome completo</label>
+                    <input type="text" id="nomeCompleto" th:field="*{nomeCompleto}" placeholder="ex: Joana da Secretaria" />
+                    <span class="erro" th:if="${#fields.hasErrors('nomeCompleto')}" th:errors="*{nomeCompleto}"></span>
+                </div>
+                <div class="campo">
+                    <label for="email"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-email"/></svg>Email</label>
+                    <input type="email" id="email" th:field="*{email}" placeholder="ex: joana@uem.ac.mz" autocomplete="off" />
+                    <span class="erro" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                    <p class="ajuda">Para onde vai o código de recuperação da senha. É obrigatório num administrador novo.</p>
+                </div>
+                <div class="grupo-titulo">Papel</div>
+                <div class="campo">
+                    <label for="papel"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-auditoria"/></svg>Papel</label>
+                    <select id="papel" th:field="*{papel}" th:disabled="${editaPropria}">
+                        <option th:each="p : ${papeis}" th:value="${p}" th:text="${p.rotulo}"></option>
+                    </select>
+                    <input type="hidden" name="papel" th:if="${editaPropria}" th:value="${administrador.papel}" />
+                    <p class="ajuda" th:if="${editaPropria}">Não pode alterar o seu próprio papel. Peça a outro master.</p>
+                    <p class="ajuda" th:unless="${editaPropria}"><b>Administrador</b>: gere o sistema e só edita os próprios dados. <b>Master</b>: também gere administradores e vê a auditoria.</p>
+                </div>
+                <div class="grupo-titulo">Acesso</div>
+                <div class="campo">
+                    <label for="password"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Password</label>
+                    <div class="campo-password">
+                        <input type="password" id="password" name="password" autocomplete="new-password" />
+                        <button type="button" class="alternar-password" onclick="alternarVisibilidade('password', this)" aria-label="Mostrar password">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="ajuda">Mínimo 8 caracteres, com letras, números e um carácter especial (! @ # $ %).</p>
+                    <p class="ajuda" th:if="${!ehNovo}">Deixe em branco para manter a password atual.</p>
+                </div>
+                <div class="campo">
+                    <label for="confirmarPassword"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Confirmar password</label>
+                    <div class="campo-password">
+                        <input type="password" id="confirmarPassword" name="confirmarPassword" autocomplete="new-password" />
+                        <button type="button" class="alternar-password" onclick="alternarVisibilidade('confirmarPassword', this)" aria-label="Mostrar password">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="campo-checkbox">
+                    <input type="checkbox" id="ativo" th:field="*{ativo}" />
+                    <label for="ativo">Administrador ativo</label>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar</button>
+                <a class="botao-secundario" th:href="@{/administradores}">Cancelar</a>
+            </div>
+        </form>
+
+    <script>
+        const OLHO_ABERTO = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+        const OLHO_FECHADO = `<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`;
+
+        function alternarVisibilidade(idCampo, botao) {
+            const campo = document.getElementById(idCampo);
+            const aMostrar = campo.type === "password";
+            campo.type = aMostrar ? "text" : "password";
+            botao.querySelector("svg").innerHTML = aMostrar ? OLHO_FECHADO : OLHO_ABERTO;
+            botao.setAttribute("aria-label", aMostrar ? "Esconder password" : "Mostrar password");
+        }
+    </script>
+    </main>
+</div>
+</body>
+</html>

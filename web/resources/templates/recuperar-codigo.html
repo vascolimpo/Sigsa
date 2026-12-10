@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recuperar palavra-passe — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="pagina-login">
+
+<div class="lg" th:style="'--foto: url(' + @{/images/faculdade-engenharia.jpg} + ')'">
+    <div class="lg-fundo" aria-hidden="true"></div>
+    <div class="lg-faixas" aria-hidden="true"></div>
+
+    <div class="lg-conteudo">
+        <section class="lg-esquerda">
+            <div class="lg-marca">
+                <span class="lg-logo"><img th:src="@{/images/logo-uem.png}" alt="Universidade Eduardo Mondlane"></span>
+                <span class="lg-barra" aria-hidden="true"></span>
+                <div class="lg-nome">
+                    <strong>SIGSA</strong>
+                    <span>Universidade Eduardo Mondlane<br>Faculdade de Engenharia</span>
+                </div>
+            </div>
+
+            <div class="lg-mensagem">
+                <h1>Gestão Inteligente<br>de <em>Salas de Aula</em></h1>
+                <p>Informação em tempo real,<br>para uma universidade mais organizada.</p>
+                <span class="lg-traco" aria-hidden="true"></span>
+                <ul class="lg-pontos">
+                    <li><span class="lg-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="6"/><line x1="18" y1="20" x2="18" y2="10"/><line x1="3" y1="20" x2="21" y2="20"/></svg></span>Ocupação das salas<br>em tempo real</li>
+                    <li><span class="lg-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4"/><path d="M19 5a10 10 0 0 1 0 14"/><path d="M5 19a10 10 0 0 1 0-14"/></svg></span>Identificação por<br>cartão RFID</li>
+                    <li><span class="lg-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>Horários e aulas em curso</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="lg-direita">
+            <div class="lg-cartao">
+                <svg class="lg-pessoas" viewBox="0 0 64 40" aria-hidden="true"><circle cx="32" cy="10" r="8"/><path d="M16 38c0-9 7-15 16-15s16 6 16 15z"/><circle cx="10" cy="15" r="5.5"/><path d="M0 36c0-7 4-11 10-11 2 0 3.700.5 5 1.300-3 2.500-4.500 6-4.500 9.700z"/><circle cx="54" cy="15" r="5.5"/><path d="M64 36c0-7-4-11-10-11-2 0-3.700.5-5 1.300 3 2.500 4.500 6 4.500 9.700z"/></svg>
+                <h2>Código e nova palavra-passe</h2>
+                <p class="lg-sub">Escreva o código recebido por email</p>
+                <p class="lg-regra" style="text-align:center;margin-top:6px">Se não chegar em 2 minutos, volte atrás e peça um novo código.</p>
+                <span class="lg-traco lg-traco-centro" aria-hidden="true"></span>
+
+                <div class="alerta sucesso" th:unless="${erro}" role="status">
+                    <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    <span>Se a conta existir e tiver email registado, enviámos um código de 6 dígitos, válido por <span th:text="${validade}">10</span> min. Tem <span th:text="${maxTentativas}">3</span> tentativas.</span>
+                </div>
+                <div class="alerta erro" th:if="${erro}" role="alert">
+                    <svg class="icone" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <span th:text="${erro}">Erro</span>
+                </div>
+
+                <form th:action="@{/recuperar/codigo}" method="post" autocomplete="off">
+                    <div class="campo">
+                        <label for="codigo"><svg class="lg-rot" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m16 7 3 3"/></svg>Código de 6 dígitos</label>
+                        <input type="text" id="codigo" name="codigo" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autofocus="autofocus" autocomplete="one-time-code" placeholder="000000" required />
+                    </div>
+                    <div class="campo">
+                        <label for="novaSenha"><svg class="lg-rot" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Nova palavra-passe</label>
+                        <div class="campo-password">
+                            <input type="password" id="novaSenha" name="novaSenha" autocomplete="new-password" placeholder="Mínimo 8, com letra, número e símbolo" aria-describedby="regra-senha" required />
+                            <button type="button" class="alternar-password" onclick="alternarVisibilidade('novaSenha', this)" aria-label="Mostrar palavra-passe">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="lg-regra" id="regra-senha">Mínimo 8 caracteres, com letras, números e pelo menos um carácter especial (por exemplo ! @ # $ %).</p>
+                    <div class="campo">
+                        <label for="confirmarSenha"><svg class="lg-rot" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Repita a nova palavra-passe</label>
+                        <div class="campo-password">
+                            <input type="password" id="confirmarSenha" name="confirmarSenha" autocomplete="new-password" required />
+                            <button type="button" class="alternar-password" onclick="alternarVisibilidade('confirmarSenha', this)" aria-label="Mostrar palavra-passe">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="botao lg-entrar">Alterar palavra-passe</button>
+                    <p class="lg-sub" style="margin-top:18px">
+                        <a th:href="@{/recuperar}">Pedir novo código</a> &nbsp;·&nbsp; <a th:href="@{/login}">Voltar à entrada</a>
+                    </p>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <footer class="lg-rodape">
+        <span class="lg-rodape-uem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.500 3 3 6 3s6-1.500 6-3v-5"/></svg>Universidade Eduardo Mondlane <b>•</b> UEM</span>
+        <span class="lg-lema">Conhecimento. Inovação. Desenvolvimento.</span>
+    </footer>
+</div>
+
+    <script>
+        const OLHO_ABERTO = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>`;
+        const OLHO_FECHADO = `<path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>`;
+
+        function alternarVisibilidade(idCampo, botao) {
+            const campo = document.getElementById(idCampo);
+            const aMostrar = campo.type === "password";
+            campo.type = aMostrar ? "text" : "password";
+            botao.querySelector("svg").innerHTML = aMostrar ? OLHO_FECHADO : OLHO_ABERTO;
+            botao.setAttribute("aria-label", aMostrar ? "Esconder palavra-passe" : "Mostrar palavra-passe");
+        }
+    </script>
+
+</body>
+</html>

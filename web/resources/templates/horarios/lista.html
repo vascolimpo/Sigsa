@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Horários — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Horários</h1>
+                <p class="subtitulo" th:text="${vista == 'grelha'} ? 'Semana completa, com reservas e deslocamentos sobrepostos ao horário fixo.' : 'Aulas agendadas por sala, dia e hora. Não são permitidas sobreposições na mesma sala.'">Aulas agendadas por sala, dia e hora.</p>
+            </div>
+            <div class="cabecalho-acoes">
+                <details class="menu-vista">
+                    <summary class="botao-secundario" aria-label="Escolher o tipo de vista">
+                        <svg class="icone" aria-hidden="true"><use th:href="${vista == 'grelha'} ? '#i-grelha' : '#i-lista'"/></svg>
+                        <span>Vista: <strong th:text="${vista == 'grelha'} ? 'Grelha' : 'Lista'">Grelha</strong></span>
+                        <svg class="icone seta-menu" aria-hidden="true"><use href="#i-baixo"/></svg>
+                    </summary>
+                    <div class="menu-vista-lista" role="menu">
+                        <a role="menuitem" th:href="@{/horarios(vista='grelha')}" th:classappend="${vista == 'grelha'} ? 'ativo'">
+                            <svg class="icone" aria-hidden="true"><use href="#i-grelha"/></svg>Grelha<small>Semana completa</small>
+                        </a>
+                        <a role="menuitem" th:href="@{/horarios(vista='lista')}" th:classappend="${vista == 'lista'} ? 'ativo'">
+                            <svg class="icone" aria-hidden="true"><use href="#i-lista"/></svg>Lista<small>Tabela de aulas</small>
+                        </a>
+                    </div>
+                </details>
+                <a class="botao" th:href="@{/horarios/novo}"><svg class="icone" aria-hidden="true"><use href="#i-calendar-clock"/></svg>Novo horário</a>
+            </div>
+        </div>
+
+        <div class="alerta sucesso" th:if="${mensagem}" role="status">
+            <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+            <span th:text="${mensagem}"></span>
+        </div>
+        <div class="alerta erro" th:if="${erro}" role="alert">
+            <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+            <span th:text="${erro}"></span>
+        </div>
+
+        <div class="cartao grelha-cartao" th:if="${vista == 'grelha'}">
+            <div class="grelha-topo">
+                <div class="grelha-selecao">
+                    <div class="alternar pequeno" role="group" aria-label="Ver por">
+                        <a th:href="@{${'/horarios?vista=grelha&por=sala&semana=' + semanaIso}}" th:classappend="${por == 'sala'} ? 'ativo'">Por sala</a>
+                        <a th:href="@{${'/horarios?vista=grelha&por=curso&semana=' + semanaIso}}" th:classappend="${por == 'curso'} ? 'ativo'">Por turma</a>
+                    </div>
+                    <div class="chips-salas" th:if="${por == 'sala'}">
+                        <a class="chip-sala" th:each="s : ${salas}" th:text="${s.identificador}"
+                           th:classappend="${s.id == salaSel} ? 'ativo'"
+                           th:href="@{${'/horarios?vista=grelha&por=sala&sala=' + s.id + '&semana=' + semanaIso}}"></a>
+                    </div>
+                    <form class="form-turma" method="get" th:action="@{/horarios}" th:if="${por == 'curso'}">
+                        <input type="hidden" name="vista" value="grelha">
+                        <input type="hidden" name="por" value="curso">
+                        <input type="hidden" name="semana" th:value="${semanaIso}">
+                        <select name="curso" aria-label="Curso" onchange="this.form.submit()">
+                            <option th:each="c : ${cursos}" th:value="${c.id}" th:text="${c.sigla}" th:selected="${c.id == cursoSel}"></option>
+                        </select>
+                        <select name="nivel" aria-label="Nível" onchange="this.form.submit()">
+                            <option th:each="n : ${#numbers.sequence(1, 6)}" th:value="${n}" th:text="${n} + 'º ano'" th:selected="${n == nivelSel}"></option>
+                        </select>
+                        <select name="turno" aria-label="Turno" onchange="this.form.submit()">
+                            <option value="LABORAL" th:selected="${turnoSel == 'LABORAL'}">Laboral</option>
+                            <option value="POS_LABORAL" th:selected="${turnoSel == 'POS_LABORAL'}">Pós-laboral</option>
+                        </select>
+                    </form>
+                </div>
+                <div class="grelha-semana">
+                    <a class="botao-secundario" th:href="@{${urlAnterior}}" aria-label="Semana anterior">‹</a>
+                    <strong th:text="${semanaTexto}"></strong>
+                    <a class="botao-secundario" th:href="@{${urlSeguinte}}" aria-label="Semana seguinte">›</a>
+                    <a class="botao-secundario" th:href="@{${urlHoje}}" th:unless="${estaSemana}">Hoje</a>
+                </div>
+            </div>
+
+            <div class="grelha-vazio" th:if="${grelha == null}">
+                Ainda não há <span th:text="${por == 'sala'} ? 'salas' : 'cursos'"></span> registados.
+            </div>
+
+            <div class="grelha" th:if="${grelha != null}">
+                <div class="grelha-cab">
+                    <div class="grelha-canto"></div>
+                    <div class="grelha-diacab" th:each="d : ${grelha.dias}" th:classappend="${d.hoje} ? 'hoje'">
+                        <strong th:text="${d.nome}"></strong>
+                        <span th:text="${d.dataTexto} + (${d.hoje} ? ' · hoje' : '')"></span>
+                    </div>
+                </div>
+                <div class="grelha-corpo">
+                    <div class="grelha-horas">
+                        <span th:each="h : ${grelha.horas}" th:text="${#numbers.formatInteger(h, 2)} + ':00'"></span>
+                    </div>
+                    <div class="grelha-dia" th:each="d : ${grelha.dias}" th:classappend="${d.hoje} ? 'hoje'"
+                         th:style="'height:' + ${grelha.alturaPx} + 'px'">
+                        <div class="bloco" th:each="b : ${d.blocos}" th:classappend="'bloco-' + ${b.tipo}"
+                             th:style="'top:' + ${b.topo} + 'px;height:' + ${b.altura} + 'px;left:calc(' + ${b.esquerda} + '% + 2px);width:calc(' + ${b.largura} + '% - 4px)'"
+                             th:title="${b.titulo + ' · ' + b.hora + ' · ' + b.detalhe}">
+                            <strong th:text="${b.titulo}"></strong>
+                            <small th:text="${b.detalhe}"></small>
+                            <small class="bloco-hora numerico" th:text="${b.hora}"></small>
+                        </div>
+                        <div class="grelha-agora" th:if="${d.agoraTopo != null}" th:style="'top:' + ${d.agoraTopo} + 'px'"></div>
+                    </div>
+                </div>
+                <p class="grelha-aviso" th:if="${grelha.vazia}">Sem aulas nem reservas nesta semana.</p>
+            </div>
+
+            <div class="grelha-legenda">
+                <span><i class="leg leg-aula"></i>Aula do horário</span>
+                <span th:if="${por == 'sala'}"><i class="leg leg-reserva"></i>Reserva</span>
+                <span><i class="leg leg-dentro"></i><span th:text="${por == 'sala'} ? 'Aula deslocada para esta sala' : 'Aula deslocada'"></span></span>
+                <span th:if="${por == 'sala'}"><i class="leg leg-fora"></i>Aula que saiu desta sala</span>
+            </div>
+        </div>
+
+        <div class="cartao" th:if="${vista == 'lista'}">
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar…" aria-label="Pesquisar na tabela"
+                           data-filtrar="#tabela-horarios" data-contagem="#contagem-tabela-horarios">
+                </label>
+                <div class="filtros" data-tabela="#tabela-horarios" data-chips="#chips-tabela-horarios">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-salas"/></svg>Sala</label><select data-campo="sala" data-rotulo="Sala" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Dia</label><select data-campo="dia" data-rotulo="Dia"><option value="">Todos</option><option value="SEGUNDA">Segunda-feira</option><option value="TERCA">Terça-feira</option><option value="QUARTA">Quarta-feira</option><option value="QUINTA">Quinta-feira</option><option value="SEXTA">Sexta-feira</option><option value="SABADO">Sábado</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-graduation-cap"/></svg>Curso</label><select data-campo="curso" data-rotulo="Curso" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-hash"/></svg>Nível</label><select data-campo="nivel" data-rotulo="Nível" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Turno</label><select data-campo="turno" data-rotulo="Turno"><option value="">Todos</option><option value="Laboral">Laboral</option><option value="Pós-laboral">Pós-laboral</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-docentes"/></svg>Docente</label><select data-campo="docente" data-rotulo="Docente" data-auto><option value="">Todos</option></select></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-tabela-horarios"></span>
+            </div>
+            <div class="filtros-chips" id="chips-tabela-horarios" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-horarios">
+                    <thead>
+                        <tr>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Sala</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-book-open"/></svg>Disciplina</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-user"/></svg>Docente</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-graduation-cap"/></svg>Curso</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cursos"/></svg>Nível</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Dia</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Início</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-clock"/></svg>Fim</th>
+                            <th class="coluna-acoes"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-acoes"/></svg><span>Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="horario : ${horarios}"
+                            th:attr="data-f-sala=${horario.sala.identificador},data-f-dia=${horario.diaSemana.name()},data-f-curso=${horario.siglasFiltro},data-f-nivel=${horario.nivel},data-f-turno=${horario.turno.name() == 'LABORAL' ? 'Laboral' : 'Pós-laboral'},data-f-docente=${horario.docente.nome}">
+                            <td class="principal" th:text="${horario.sala.identificador}"></td>
+                            <td th:text="${horario.disciplina.nome}"></td>
+                            <td class="secundario" th:text="${horario.docente.nome}"></td>
+                            <td>
+                                <span th:text="${horario.siglasCursos}"></span>
+                                <span class="etiqueta" th:text="${horario.turno.name() == 'LABORAL' ? 'Laboral' : 'Pós-laboral'}"></span>
+                            </td>
+                            <td class="numerico" th:text="${horario.nivel}"></td>
+                            <td class="secundario" th:text="${horario.diaSemana.name() == 'TERCA' ? 'Terça-feira' : (horario.diaSemana.name() == 'SABADO' ? 'Sábado' : #strings.capitalize(#strings.toLowerCase(horario.diaSemana.name())) + '-feira')}"></td>
+                            <td class="numerico" th:text="${horario.horaInicio}"></td>
+                            <td class="numerico" th:text="${horario.horaFim}"></td>
+                            <td class="coluna-acoes">
+                                <div class="acoes">
+                                    <a th:href="@{/horarios/{id}/editar(id=${horario.id})}">Editar</a>
+                                    <form th:action="@{/horarios/{id}/remover(id=${horario.id})}"
+                                          method="post"
+                                          data-confirmar="Remover este horário?" data-confirmar-titulo="Remover horário" data-confirmar-botao="Remover" data-confirmar-perigo>
+                                        <button type="submit">Remover</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(horarios)}">
+                            <td class="vazio" colspan="9">Ainda não há horários cadastrados.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="9">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

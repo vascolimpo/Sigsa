@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Histórico — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Histórico</h1>
+                <p class="subtitulo">Reservas e deslocamentos que já aconteceram, foram cancelados ou não foram usados.</p>
+            </div>
+        </div>
+
+        <div class="separadores" role="tablist">
+            <button type="button" role="tab" id="sep-reservas" aria-selected="true" aria-controls="sec-reservas">Reservas <span class="separador-n" th:text="${#lists.size(reservas)}"></span></button>
+            <button type="button" role="tab" id="sep-desloc" aria-selected="false" aria-controls="sec-desloc">Deslocamentos <span class="separador-n" th:text="${#lists.size(deslocamentos)}"></span></button>
+        </div>
+
+        <section class="cartao" id="sec-reservas" role="tabpanel">
+            <div class="cartao-cabecalho"><h2>Reservas</h2></div>
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar nas reservas…" aria-label="Pesquisar nas reservas"
+                           data-filtrar="#tabela-hist-reservas" data-contagem="#contagem-hist-reservas" data-paginar="15">
+                </label>
+                <div class="filtros" data-tabela="#tabela-hist-reservas" data-chips="#chips-tabela-hist-reservas">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-activity"/></svg>Estado</label><select data-campo="estado" data-rotulo="Estado" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-salas"/></svg>Sala</label><select data-campo="sala" data-rotulo="Sala" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>De</label><input type="date" data-campo="data" data-tipo="desde" data-rotulo="Data"></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Até</label><input type="date" data-campo="data" data-tipo="ate" data-rotulo="Data"></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-hist-reservas"></span>
+            </div>
+            <div class="chips-estado" data-para="#tabela-hist-reservas"></div>
+            <div class="filtros-chips" id="chips-tabela-hist-reservas" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-hist-reservas">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Hora</th>
+                            <th>Sala</th>
+                            <th>Ocasião</th>
+                            <th>Disciplina</th>
+                            <th>Criada por</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="l : ${reservas}"
+                            th:attr="data-f-estado=${l.estadoTexto},data-f-sala=${l.reserva.sala.identificador},data-f-data=${l.reserva.data}">
+                            <td class="numerico" th:text="${#temporals.format(l.reserva.data, 'dd/MM/yyyy')}"></td>
+                            <td class="numerico" th:text="${#temporals.format(l.reserva.horaInicio, 'HH:mm')} + ' – ' + ${#temporals.format(l.reserva.horaFim, 'HH:mm')}"></td>
+                            <td class="principal" th:text="${l.reserva.sala.identificador}"></td>
+                            <td th:text="${l.reserva.titulo}"></td>
+                            <td class="secundario" th:text="${l.reserva.disciplina != null ? l.reserva.disciplina.nome : '—'}"></td>
+                            <td class="secundario" th:text="${l.reserva.criadaPor != null ? l.reserva.criadaPor : '—'}"></td>
+                            <td><span class="selo" th:classappend="${l.selo}" th:text="${l.estadoTexto}"></span></td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(reservas)}">
+                            <td class="vazio" colspan="7">Ainda não há reservas no histórico.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="7">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="cartao" id="sec-desloc" role="tabpanel" hidden>
+            <div class="cartao-cabecalho"><h2>Deslocamentos de aulas</h2></div>
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar nos deslocamentos…" aria-label="Pesquisar nos deslocamentos"
+                           data-filtrar="#tabela-hist-deslocamentos" data-contagem="#contagem-hist-deslocamentos" data-paginar="15">
+                </label>
+                <div class="filtros" data-tabela="#tabela-hist-deslocamentos" data-chips="#chips-tabela-hist-deslocamentos">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-activity"/></svg>Estado</label><select data-campo="estado" data-rotulo="Estado" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Sala destino</label><select data-campo="destino" data-rotulo="Sala destino" data-auto><option value="">Todos</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>De</label><input type="date" data-campo="data" data-tipo="desde" data-rotulo="Data"></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-calendar"/></svg>Até</label><input type="date" data-campo="data" data-tipo="ate" data-rotulo="Data"></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-hist-deslocamentos"></span>
+            </div>
+            <div class="chips-estado" data-para="#tabela-hist-deslocamentos"></div>
+            <div class="filtros-chips" id="chips-tabela-hist-deslocamentos" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-hist-deslocamentos">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Hora</th>
+                            <th>Aula</th>
+                            <th>De</th>
+                            <th>Para</th>
+                            <th>Motivo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="l : ${deslocamentos}"
+                            th:attr="data-f-estado=${l.estadoTexto},data-f-destino=${l.deslocamento.salaDestino.identificador},data-f-data=${l.deslocamento.data}">
+                            <td class="numerico" th:text="${#temporals.format(l.deslocamento.data, 'dd/MM/yyyy')}"></td>
+                            <td class="numerico" th:text="${#temporals.format(l.deslocamento.horario.horaInicio, 'HH:mm')} + ' – ' + ${#temporals.format(l.deslocamento.horario.horaFim, 'HH:mm')}"></td>
+                            <td th:text="${l.deslocamento.horario.disciplina.nome}"></td>
+                            <td class="secundario" th:text="${l.deslocamento.horario.sala.identificador}"></td>
+                            <td class="principal" th:text="${l.deslocamento.salaDestino.identificador}"></td>
+                            <td class="secundario" th:text="${l.deslocamento.motivo != null ? l.deslocamento.motivo : '—'}"></td>
+                            <td><span class="selo" th:classappend="${l.selo}" th:text="${l.estadoTexto}"></span></td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(deslocamentos)}">
+                            <td class="vazio" colspan="7">Ainda não há deslocamentos no histórico.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="7">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+<script>
+(function () {
+    var abas = [ ["sep-reservas", "sec-reservas"], ["sep-desloc", "sec-desloc"] ];
+    abas.forEach(function (a) {
+        document.getElementById(a[0]).addEventListener("click", function () {
+            abas.forEach(function (b) {
+                var activa = b[0] === a[0];
+                document.getElementById(b[0]).setAttribute("aria-selected", activa ? "true" : "false");
+                document.getElementById(b[1]).hidden = !activa;
+            });
+        });
+    });
+
+    document.querySelectorAll(".chips-estado").forEach(function (caixa) {
+        var tabela = document.querySelector(caixa.getAttribute("data-para"));
+        var sec = caixa.closest("section");
+        var select = sec.querySelector('select[data-campo="estado"]');
+        var linhas = tabela.querySelectorAll("tbody tr[data-f-estado]");
+        var contagem = {}, ordem = [];
+        linhas.forEach(function (l) {
+            var e = l.getAttribute("data-f-estado");
+            if (!(e in contagem)) { contagem[e] = 0; ordem.push(e); }
+            contagem[e]++;
+        });
+        if (!select || ordem.length === 0) { caixa.hidden = true; return; }
+        function criar(rotulo, valor, n) {
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "chip-estado"; b.setAttribute("data-valor", valor);
+            b.appendChild(document.createTextNode(rotulo + " "));
+            var c = document.createElement("span"); c.textContent = n; b.appendChild(c);
+            b.addEventListener("click", function () {
+                // as opções do filtro são criadas pelo motor de filtros; garante que existem
+                var existe = Array.prototype.some.call(select.options, function (o) { return o.value === valor; });
+                if (!existe && valor) { var o = document.createElement("option"); o.value = valor; o.textContent = valor; select.appendChild(o); }
+                select.value = valor;
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+                marcar();
+            });
+            caixa.appendChild(b);
+        }
+        function marcar() {
+            caixa.querySelectorAll(".chip-estado").forEach(function (b) {
+                b.setAttribute("aria-pressed", b.getAttribute("data-valor") === select.value ? "true" : "false");
+            });
+        }
+        criar("Tudo", "", linhas.length);
+        ordem.forEach(function (e) { criar(e, e, contagem[e]); });
+        select.addEventListener("change", marcar);
+        marcar();
+    });
+})();
+</script>
+</body>
+</html>

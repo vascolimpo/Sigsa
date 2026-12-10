@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Departamentos — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <p class="migalhas"><a th:href="@{/departamentos}">Departamentos</a> / <span th:text="${departamento.id} != null ? 'Editar departamento' : 'Novo departamento'"></span></p>
+                <h1 th:text="${departamento.id} != null ? 'Editar departamento' : 'Novo departamento'"></h1>
+                <p class="subtitulo">Departamento a que pertencem as salas.</p>
+            </div>
+        </div>
+
+        <form class="cartao formulario" th:action="@{/departamentos}" th:object="${departamento}" method="post">
+            <div class="cartao-corpo">
+                <div class="alerta erro" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <div><div th:each="erro : ${#fields.globalErrors()}" th:text="${erro}"></div></div>
+                </div>
+
+                <input type="hidden" th:field="*{id}" />
+
+                <div class="campo">
+                    <label for="nome"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-departamento"/></svg>Nome</label>
+                    <input type="text" id="nome" th:field="*{nome}" placeholder="ex: Departamento de Engenharia Electrotécnica" />
+                    <span class="erro" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                </div>
+                <div class="campo">
+                    <label for="sigla"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-tag"/></svg>Sigla</label>
+                    <input type="text" id="sigla" th:field="*{sigla}" placeholder="ex: DELL" />
+                    <span class="erro" th:if="${#fields.hasErrors('sigla')}" th:errors="*{sigla}"></span>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar</button>
+                <a class="botao-secundario" th:href="@{/departamentos}">Cancelar</a>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
+</html>

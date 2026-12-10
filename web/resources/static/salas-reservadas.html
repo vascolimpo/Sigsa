@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salas reservadas</title>
+<link rel="stylesheet" href="/css/app.css">
+<style>
+    html { font-size: clamp(15px, 0.95vw, 22px); }
+    :root { --fundo-painel: #C5D5CA; --sombra-cartao: 0 1px 2px rgba(15,42,26,.18), 0 6px 16px rgba(15,42,26,.14); }
+    :root[data-tema="escuro"] { --fundo-painel: #0A120E; --sombra-cartao: 0 1px 2px rgba(0,0,0,.6), 0 6px 16px rgba(0,0,0,.45); }
+    body { min-height: 100vh; background: var(--fundo-painel); }
+    svg.i { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .topo { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; padding: 1rem 2.5rem; background: var(--superficie); border-bottom: 4px solid var(--verde); box-shadow: 0 2px 8px rgba(15,42,26,.18); }
+    .marca { display: flex; align-items: center; gap: .9rem; }
+    .marca img { width: 3rem; height: 3rem; object-fit: contain; }
+    .marca strong { display: block; font-size: 1.3rem; font-weight: 650; line-height: 1.2; }
+    .marca span { display: block; font-size: .85rem; color: var(--texto-2); }
+    .ligacao { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .9rem; border-radius: 8px; background: var(--verde); color: #fff; font-weight: 650; font-size: .95rem; text-decoration: none; }
+    .ligacao:hover { filter: brightness(1.08); }
+
+    .aviso-ligacao { display: none; padding: .6rem 2.5rem; background: var(--agendada-fundo); color: var(--agendada); font-weight: 600; border-bottom: 1px solid #EBD39A; }
+
+    main { padding: 1.5rem 2.5rem 3rem; max-width: 74rem; margin: 0 auto; }
+    .filtros-barra { display: flex; flex-wrap: wrap; gap: .9rem 1.4rem; align-items: flex-end; padding: 1rem 1.25rem; background: var(--superficie); border: 1px solid rgba(15,42,26,.22); border-radius: 14px; box-shadow: var(--sombra-cartao); margin-bottom: 1.5rem; }
+    .filtros-barra label { display: flex; flex-direction: column; gap: .3rem; font-size: .8rem; font-weight: 650; color: var(--texto-2); }
+    .filtros-barra select { width: auto; min-width: 10.5rem; font-size: 1rem; padding: .4rem .7rem; }
+    .contagem { margin-left: auto; color: var(--texto-2); font-size: .95rem; align-self: center; }
+
+    .dia { margin: 0 0 1.5rem; }
+    .dia h2 { margin: 0 0 .6rem; font-size: 1.15rem; font-weight: 700; color: var(--texto); }
+    .dia h2 small { font-weight: 500; color: var(--texto-2); font-size: .9rem; margin-left: .4rem; }
+    .item { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: .2rem 1.2rem; align-items: center; padding: .85rem 1.25rem; margin-bottom: .6rem; background: var(--superficie); border: 1px solid rgba(15,42,26,.22); border-left: 6px solid var(--verde); border-radius: 12px; box-shadow: var(--sombra-cartao); }
+    .item.desloc { border-left-color: #E0A526; }
+    .item .hora { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .item .titulo { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+    .item .detalhe { margin: .15rem 0 0; font-size: .93rem; color: var(--texto-2); }
+    .item .sala { justify-self: end; text-align: right; }
+    .item .sala b { display: block; font-size: 1.5rem; font-weight: 750; letter-spacing: -.01em; line-height: 1.1; }
+    .dep { display: inline-block; padding: .05rem .5rem; border-radius: 4px; background: var(--neutro-fundo); border: 1px solid var(--borda-forte); color: var(--texto-2); font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+    .tag { display: inline-block; margin-right: .5rem; padding: .05rem .5rem; border-radius: 4px; background: var(--neutro-fundo); color: var(--texto-2); font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; vertical-align: middle; }
+    .item.desloc .tag { background: #FFF4DC; color: #7A5600; }
+    .vazio-painel { text-align: center; color: var(--texto-2); margin-top: 3rem; font-size: 1.1rem; }
+    @media (max-width: 700px) { .topo, main, .aviso-ligacao { padding-left: 1rem; padding-right: 1rem; } .item { grid-template-columns: 1fr auto; } .item .hora { grid-column: 1 / -1; } .contagem { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<header class="topo">
+    <div class="marca">
+        <img src="/images/logo-uem.png" alt="Universidade Eduardo Mondlane">
+        <div><strong>Salas reservadas</strong><span>Reservas e aulas deslocadas · Universidade Eduardo Mondlane</span></div>
+    </div>
+    <a class="ligacao" href="/painel.html">Ocupação das salas agora</a>
+</header>
+<div class="aviso-ligacao" id="aviso-ligacao" role="alert">Sem ligação ao servidor — a mostrar os últimos dados recebidos.</div>
+<main>
+    <div class="filtros-barra">
+        <label>Departamento<select id="f-dep"><option value="">Todos</option></select></label>
+        <label>Sala<select id="f-sala"><option value="">Todas</option></select></label>
+        <label>Período
+            <select id="f-periodo">
+                <option value="hoje">Hoje</option>
+                <option value="7" selected>Próximos 7 dias</option>
+                <option value="todas">Todas as datas</option>
+            </select>
+        </label>
+        <label>Tipo
+            <select id="f-tipo">
+                <option value="">Reservas e deslocamentos</option>
+                <option value="RESERVA">Só reservas</option>
+                <option value="DESLOCAMENTO">Só aulas deslocadas</option>
+            </select>
+        </label>
+        <span class="contagem" id="contagem"></span>
+    </div>
+    <div id="lista"></div>
+    <div class="vazio-painel" id="vazio" style="display:none;">Não há nada marcado para estes filtros.</div>
+</main>
+
+<script>
+const DIAS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function hhmm(h) { return h ? h.substring(0, 5) : ""; }
+function dataLocal(iso) { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d); }
+function chaveHoje() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function rotuloDia(iso) {
+    const d = dataLocal(iso), hoje = dataLocal(chaveHoje());
+    const dif = Math.round((d - hoje) / 86400000);
+    const nome = DIAS[d.getDay()] + ", " + d.getDate() + " de " + MESES[d.getMonth()];
+    return dif === 0 ? ["Hoje", nome] : dif === 1 ? ["Amanhã", nome] : [nome, ""];
+}
+
+let dados = [], primeiraVez = true;
+const el = id => document.getElementById(id);
+
+function preencher(sel, valores, primeira) {
+    const atual = sel.value;
+    sel.innerHTML = `<option value="">${primeira}</option>` + valores.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+    sel.value = valores.includes(atual) ? atual : "";
+}
+
+function desenhar() {
+    preencher(el("f-dep"), [...new Set(dados.map(d => d.departamentoSigla).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt")), "Todos");
+    const dep = el("f-dep").value;
+    const doDep = dados.filter(d => !dep || d.departamentoSigla === dep);
+    preencher(el("f-sala"), [...new Set(doDep.map(d => d.sala))].sort((a, b) => a.localeCompare(b, "pt", { numeric: true })), "Todas");
+
+    const sala = el("f-sala").value, periodo = el("f-periodo").value, tipo = el("f-tipo").value;
+    const hoje = chaveHoje();
+    const limite = new Date(dataLocal(hoje)); limite.setDate(limite.getDate() + 7);
+    const itens = doDep.filter(d => (!sala || d.sala === sala) && (!tipo || d.tipo === tipo)
+        && (periodo === "todas" || (periodo === "hoje" ? d.data === hoje : dataLocal(d.data) < limite)));
+
+    el("contagem").textContent = itens.length + (itens.length === 1 ? " marcação" : " marcações");
+    el("vazio").style.display = itens.length ? "none" : "block";
+    const porDia = new Map();
+    itens.forEach(i => { if (!porDia.has(i.data)) porDia.set(i.data, []); porDia.get(i.data).push(i); });
+    el("lista").innerHTML = [...porDia.entries()].map(([dia, lista]) => {
+        const [a, b] = rotuloDia(dia);
+        return `<section class="dia"><h2>${esc(a)}${b ? `<small>${esc(b)}</small>` : ""}</h2>` + lista.map(item).join("") + `</section>`;
+    }).join("");
+}
+
+function item(i) {
+    const desloc = i.tipo === "DESLOCAMENTO";
+    const titulo = desloc ? i.disciplina : (i.titulo || "Reserva");
+    let detalhe = "";
+    if (desloc) {
+        detalhe = [i.curso ? `${i.curso}${i.nivel ? " · " + i.nivel + "º ano" : ""}` : "", i.salaOrigem ? `deslocada da sala ${i.salaOrigem}` : "", i.motivo || ""].filter(Boolean).map(esc).join(" · ");
+    } else if (i.disciplina) {
+        detalhe = esc(i.disciplina);
+    }
+    return `<article class="item ${desloc ? "desloc" : ""}">
+        <span class="hora">${hhmm(i.horaInicio)} – ${hhmm(i.horaFim)}</span>
+        <div><p class="titulo"><span class="tag">${desloc ? "Aula deslocada" : "Reserva"}</span>${esc(titulo)}</p>${detalhe ? `<p class="detalhe">${detalhe}</p>` : ""}</div>
+        <div class="sala"><b>${esc(i.sala)}</b>${i.departamentoSigla ? `<span class="dep">${esc(i.departamentoSigla)}</span>` : ""}</div>
+    </article>`;
+}
+
+async function carregar() {
+    try {
+        const r = await fetch("/api/painel/reservas");
+        if (!r.ok) throw new Error();
+        dados = await r.json();
+        el("aviso-ligacao").style.display = "none";
+        desenhar();
+    } catch (e) { el("aviso-ligacao").style.display = "block"; }
+}
+["f-dep", "f-sala", "f-periodo", "f-tipo"].forEach(id => el(id).addEventListener("change", desenhar));
+const p = new URLSearchParams(location.search).get("dep");
+carregar().then(() => { if (p) { el("f-dep").value = p; desenhar(); } });
+setInterval(carregar, 30000);
+</script>
+</body>
+</html>

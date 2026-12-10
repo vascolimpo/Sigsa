@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Início — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Início</h1>
+                <p class="subtitulo"><span th:text="${dataExtenso}"></span> · actualiza sozinho a cada 15 s</p>
+            </div>
+            <div class="cabecalho-acoes">
+                <a class="botao-secundario" th:href="@{/reservas/nova}"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Nova reserva</a>
+                <a class="botao-secundario" th:href="@{/deslocamentos/novo}"><svg class="icone" aria-hidden="true"><use href="#i-deslocar"/></svg>Deslocar aula</a>
+            </div>
+        </div>
+
+        <div class="faixa cartao">
+            <div class="faixa-celula">
+                <p class="faixa-valor" th:text="${totalSalas}"></p>
+                <p class="faixa-rotulo">Salas no sistema</p>
+                <div class="barra-ocupacao faixa-barra" role="img" aria-label="Distribuição do estado das salas">
+                    <span class="b-livre"    th:style="'width:' + ${totalSalas > 0 ? salasLivres * 100 / totalSalas : 0} + '%'"></span>
+                    <span class="b-agendada" th:style="'width:' + ${totalSalas > 0 ? salasAgendadas * 100 / totalSalas : 0} + '%'"></span>
+                    <span class="b-curso"    th:style="'width:' + ${totalSalas > 0 ? salasEmCurso * 100 / totalSalas : 0} + '%'"></span>
+                </div>
+            </div>
+            <div class="faixa-celula">
+                <p class="faixa-valor" th:text="${salasLivres}"></p>
+                <p class="faixa-rotulo"><span class="ponto livre"></span>Livres</p>
+            </div>
+            <div class="faixa-celula">
+                <p class="faixa-valor" th:text="${salasAgendadas}"></p>
+                <p class="faixa-rotulo"><span class="ponto agendada"></span><span th:text="${salasAgendadas == 1} ? 'Agendada' : 'Agendadas'"></span></p>
+            </div>
+            <div class="faixa-celula">
+                <p class="faixa-valor" th:text="${salasEmCurso}"></p>
+                <p class="faixa-rotulo"><span class="ponto em-curso"></span>Em curso</p>
+            </div>
+        </div>
+
+        <div class="inicio-grelha">
+            <section class="cartao">
+                <div class="cartao-cabecalho"><h2>Agenda de hoje</h2><span class="contagem" th:text="${nomeDiaHoje}"></span></div>
+                <div class="tabela-contentor">
+                    <table class="tabela">
+                        <thead>
+                            <tr><th>Hora</th><th>Sala</th><th>Aula / ocasião</th><th>Detalhe</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="linha : ${agendaHoje}" th:classappend="'agenda-' + ${linha.fase}">
+                                <td class="numerico" th:text="${linha.hora}"></td>
+                                <td class="principal" th:text="${linha.sala}"></td>
+                                <td>
+                                    <span th:text="${linha.titulo}"></span>
+                                    <span class="etiqueta" th:if="${linha.etiqueta != null}" th:text="${linha.etiqueta}"></span>
+                                </td>
+                                <td class="secundario" th:text="${linha.detalhe}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(agendaHoje)}">
+                                <td class="vazio" colspan="4">Sem aulas nem reservas hoje.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="inicio-lateral">
+                <section class="cartao">
+                    <div class="cartao-cabecalho"><h2>Cadastros</h2></div>
+                    <ul class="cadastros">
+                        <li><a th:href="@{/salas}"><svg class="icone" aria-hidden="true"><use href="#i-salas"/></svg><span>Salas</span><b th:text="${totalSalas}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                        <li><a th:href="@{/docentes}"><svg class="icone" aria-hidden="true"><use href="#i-docentes"/></svg><span>Docentes</span><b th:text="${totalDocentes}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                        <li><a th:href="@{/disciplinas}"><svg class="icone" aria-hidden="true"><use href="#i-disciplinas"/></svg><span>Disciplinas</span><b th:text="${totalDisciplinas}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                        <li><a th:href="@{/cursos}"><svg class="icone" aria-hidden="true"><use href="#i-cursos"/></svg><span>Cursos</span><b th:text="${totalCursos}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                        <li><a th:href="@{/horarios}"><svg class="icone" aria-hidden="true"><use href="#i-horarios"/></svg><span>Horários</span><b th:text="${totalHorarios}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                        <li><a th:href="@{/reservas}"><svg class="icone" aria-hidden="true"><use href="#i-reservas"/></svg><span>Reservas próximas</span><b th:text="${reservasProximas}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                        <li><a th:href="@{/deslocamentos}"><svg class="icone" aria-hidden="true"><use href="#i-deslocar"/></svg><span>Deslocamentos próximos</span><b th:text="${deslocamentosProximos}"></b><svg class="icone seta" aria-hidden="true"><use href="#i-seta"/></svg></a></li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+<script>
+// Actualiza só o que mudou, sem recarregar a página (não pisca).
+(function () {
+    var secoes = [".faixa", ".inicio-grelha"];
+    function actualizar() {
+        if (document.visibilityState !== "visible") { return; }
+        fetch(window.location.href, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+            .then(function (r) { if (!r.ok || r.redirected) { throw new Error(); } return r.text(); })
+            .then(function (html) {
+                var novo = new DOMParser().parseFromString(html, "text/html");
+                secoes.forEach(function (sel) {
+                    var velho = document.querySelector(sel), nova = novo.querySelector(sel);
+                    if (velho && nova && velho.innerHTML !== nova.innerHTML) { velho.innerHTML = nova.innerHTML; }
+                });
+                // Barra de topo: só os indicadores (dispositivos e sincronização).
+                // O sino e o menu do utilizador NÃO se substituem, senão perdem os seus eventos.
+                var velhos = document.querySelectorAll(".topo-estado > .topo-item");
+                var novos = novo.querySelectorAll(".topo-estado > .topo-item");
+                velhos.forEach(function (v, i) {
+                    if (novos[i] && v.innerHTML !== novos[i].innerHTML) { v.innerHTML = novos[i].innerHTML; }
+                });
+            })
+            .catch(function () {});
+    }
+    setInterval(actualizar, 15000);
+})();
+</script>
+</body>
+</html>

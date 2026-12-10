@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>O meu perfil — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>O meu perfil</h1>
+                <p class="subtitulo">Os seus dados e a sua palavra-passe. Só você os pode alterar.</p>
+            </div>
+        </div>
+
+        <section class="perfil-identidade cartao">
+            <span class="avatar avatar-grande" aria-hidden="true" th:text="${layout.iniciais}"></span>
+            <div class="perfil-identidade-texto">
+                <h2 th:text="${perfil.nomeCompleto}">Nome</h2>
+                <p class="perfil-utilizador">@<span th:text="${perfil.username}">utilizador</span></p>
+                <p>
+                    <span class="selo" th:classappend="${perfil.master} ? 'selo-master' : 'selo-neutro'" th:text="${perfil.papel.rotulo}">Papel</span>
+                    <span class="perfil-acesso" th:if="${ultimoAcesso}">Último acesso: <span th:text="${ultimoAcesso}"></span></span>
+                </p>
+            </div>
+        </section>
+
+        <form class="cartao formulario perfil-secao" th:action="@{/perfil/dados}" method="post">
+            <div class="cartao-corpo">
+                <h2 class="perfil-titulo">Os meus dados</h2>
+                <div class="alerta sucesso" th:if="${mensagemDados}" role="status">
+                    <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+                    <span th:text="${mensagemDados}"></span>
+                </div>
+                <div class="alerta erro" th:if="${erroDados}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <span th:text="${erroDados}"></span>
+                </div>
+                <div class="campo">
+                    <label for="nomeCompleto"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-cracha"/></svg>Nome completo</label>
+                    <input type="text" id="nomeCompleto" name="nomeCompleto" th:value="${nomeCompleto}" maxlength="100" autocomplete="name" required />
+                </div>
+                <div class="campo">
+                    <label for="utilizador"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-user"/></svg>Utilizador</label>
+                    <input type="text" id="utilizador" th:value="${perfil.username}" disabled />
+                    <p class="ajuda" th:if="${layout.master}">Para mudar o nome de utilizador, use <a th:href="@{/administradores}">Administradores</a>.</p>
+                    <p class="ajuda" th:unless="${layout.master}">O nome de utilizador só pode ser alterado por um master.</p>
+                </div>
+                <div class="campo">
+                    <label for="emailPerfil"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-email"/></svg>Email de recuperação</label>
+                    <input type="text" id="emailPerfil" th:value="${perfil.email != null} ? ${perfil.email} : 'Sem email registado'" disabled />
+                    <p class="ajuda">É para este email que vai o código se esquecer a palavra-passe. Só um master o pode alterar.</p>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Guardar dados</button>
+            </div>
+        </form>
+
+        <form class="cartao formulario perfil-secao" th:action="@{/perfil/senha}" method="post" autocomplete="off">
+            <div class="cartao-corpo">
+                <h2 class="perfil-titulo">Segurança</h2>
+                <div class="alerta sucesso" th:if="${mensagemSenha}" role="status">
+                    <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+                    <span th:text="${mensagemSenha}"></span>
+                </div>
+                <div class="alerta erro" th:if="${erroSenha}" role="alert">
+                    <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+                    <span th:text="${erroSenha}"></span>
+                </div>
+                <div class="campo">
+                    <label for="senhaAtual"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Palavra-passe atual</label>
+                    <div class="campo-password">
+                        <input type="password" id="senhaAtual" name="senhaAtual" autocomplete="current-password" required />
+                        <button type="button" class="alternar-password" data-alvo="senhaAtual" aria-label="Mostrar palavra-passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                    </div>
+                </div>
+                <div class="campo">
+                    <label for="novaSenha"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Nova palavra-passe</label>
+                    <div class="campo-password">
+                        <input type="password" id="novaSenha" name="novaSenha" autocomplete="new-password" minlength="8" required />
+                        <button type="button" class="alternar-password" data-alvo="novaSenha" aria-label="Mostrar palavra-passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                    </div>
+                    <p class="ajuda"> </p>
+                </div>
+                <div class="campo">
+                    <label for="confirmarSenha"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-key-round"/></svg>Repetir a nova palavra-passe</label>
+                    <div class="campo-password">
+                        <input type="password" id="confirmarSenha" name="confirmarSenha" autocomplete="new-password" required />
+                        <button type="button" class="alternar-password" data-alvo="confirmarSenha" aria-label="Mostrar palavra-passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+                    </div>
+                </div>
+            </div>
+            <div class="formulario-rodape">
+                <button type="submit" class="botao">Alterar palavra-passe</button>
+            </div>
+        </form>
+    </main>
+</div>
+<script>
+    document.querySelectorAll(".alternar-password[data-alvo]").forEach(function (botao) {
+        botao.addEventListener("click", function () {
+            var campo = document.getElementById(botao.getAttribute("data-alvo"));
+            var mostrar = campo.type === "password";
+            campo.type = mostrar ? "text" : "password";
+            botao.setAttribute("aria-label", mostrar ? "Esconder palavra-passe" : "Mostrar palavra-passe");
+        });
+    });
+</script>
+</body>
+</html>

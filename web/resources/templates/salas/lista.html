@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:attr="data-tema=${layout != null ? layout.tema : null}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Salas — Gestão de Salas</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="app">
+    <div th:replace="~{fragments/nav :: menu}"></div>
+    <main class="conteudo">
+        <div class="cabecalho-pagina">
+            <div>
+                <h1>Salas</h1>
+                <p class="subtitulo">Salas de aula monitorizadas, com o estado em tempo real.</p>
+            </div>
+            <a class="botao" th:href="@{/salas/novo}"><svg class="icone" aria-hidden="true"><use href="#i-door-open"/></svg>Nova sala</a>
+        </div>
+
+        <div class="alerta sucesso" th:if="${mensagem}" role="status">
+            <svg class="icone" aria-hidden="true"><use href="#i-certo"/></svg>
+            <span th:text="${mensagem}"></span>
+        </div>
+        <div class="alerta erro" th:if="${erro}" role="alert">
+            <svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>
+            <span th:text="${erro}"></span>
+        </div>
+
+        <div class="cartao">
+            <div class="barra-ferramentas">
+                <label class="pesquisa">
+                    <svg class="icone" aria-hidden="true"><use href="#i-pesquisa"/></svg>
+                    <input type="search" placeholder="Pesquisar…" aria-label="Pesquisar na tabela"
+                           data-filtrar="#tabela-salas" data-contagem="#contagem-tabela-salas">
+                </label>
+                <div class="filtros" data-tabela="#tabela-salas" data-chips="#chips-tabela-salas">
+                    <button type="button" class="botao-secundario btn-filtros" aria-expanded="false" aria-haspopup="true"><svg class="icone" aria-hidden="true"><use href="#i-filtro"/></svg>Filtros <span class="filtros-n" hidden></span></button>
+                    <div class="filtros-painel" hidden>
+                        <div class="filtros-grelha">
+                            <div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-departamento"/></svg>Departamento</label><select data-campo="departamento" data-rotulo="Departamento"><option value="">Todos</option><option th:each="d : ${departamentos}" th:value="${d.sigla}" th:text="${d.sigla}"></option><option value="Sem departamento">Sem departamento</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-activity"/></svg>Estado agora</label><select data-campo="estado" data-rotulo="Estado agora"><option value="">Todos</option><option value="Livre">Livre</option><option value="Agendada">Agendada</option><option value="Em curso">Em curso</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-monitor"/></svg>Dispositivo</label><select data-campo="dispositivo" data-rotulo="Dispositivo"><option value="">Todos</option><option value="Ligado">Ligado</option><option value="Desligado">Desligado</option></select></div><div class="campo"><label><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-users"/></svg>Capacidade mínima</label><input type="number" min="0" data-campo="capacidade" data-tipo="min" data-rotulo="Capacidade mínima"></div>
+                        </div>
+                        <div class="filtros-rodape"><button type="button" class="botao-secundario" data-limpar>Limpar filtros</button></div>
+                    </div>
+                </div>
+                <span class="contagem" id="contagem-tabela-salas"></span>
+            </div>
+            <div class="filtros-chips" id="chips-tabela-salas" hidden></div>
+            <div class="tabela-contentor">
+                <table class="tabela" id="tabela-salas">
+                    <thead>
+                        <tr>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-door-open"/></svg>Identificador</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-departamento"/></svg>Departamento</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-users"/></svg>Capacidade</th>
+                        <th><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-activity"/></svg>Estado actual</th>
+                            <th class="coluna-acoes"><svg class="icone ic-rotulo" aria-hidden="true"><use href="#i-acoes"/></svg><span>Ações</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="sala : ${salas}"
+                            th:attr="data-f-estado=${estadosPorSala.get(sala.id) == null ? '' : (estadosPorSala.get(sala.id).name() == 'LIVRE' ? 'Livre' : (estadosPorSala.get(sala.id).name() == 'AGENDADA' ? 'Agendada' : 'Em curso'))},data-f-dispositivo=${dispositivoPorSala.get(sala.id)},data-f-capacidade=${sala.capacidade},data-f-departamento=${sala.departamento != null ? sala.departamento.sigla : 'Sem departamento'}">
+                            <td class="principal" th:text="${sala.identificador}"></td>
+                            <td th:text="${sala.departamento != null ? sala.departamento.sigla : '—'}"
+                                th:title="${sala.departamento != null ? sala.departamento.nome : 'Sem departamento'}"></td>
+                            <td class="numerico secundario" th:text="${sala.capacidade} ?: '—'"></td>
+                            <td>
+                                <span th:with="estado=${estadosPorSala.get(sala.id)}"
+                                      th:switch="${estado != null ? estado.name() : 'SEM_ESTADO'}">
+                                    <span th:case="'LIVRE'" class="selo selo-livre">Livre</span>
+                                    <span th:case="'AGENDADA'" class="selo selo-agendada">Agendada</span>
+                                    <span th:case="'EM_CURSO'" class="selo selo-em-curso">Em curso</span>
+                                    <span th:case="*" class="selo selo-neutro">Sem estado</span>
+                                </span>
+                            </td>
+                            <td class="coluna-acoes">
+                                <div class="acoes">
+                                    <a th:href="@{/salas/{id}/editar(id=${sala.id})}">Editar</a>
+                                    <form th:action="@{/salas/{id}/remover(id=${sala.id})}"
+                                          method="post"
+                                          data-confirmar="Remover esta sala?" data-confirmar-titulo="Remover sala" data-confirmar-botao="Remover" data-confirmar-perigo>
+                                        <button type="submit">Remover</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="linha-vazia" th:if="${#lists.isEmpty(salas)}">
+                            <td class="vazio" colspan="5">Ainda não há salas cadastradas.</td>
+                        </tr>
+                        <tr class="linha-sem-resultados" style="display:none">
+                            <td class="vazio" colspan="5">Nenhum resultado para a pesquisa.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>
